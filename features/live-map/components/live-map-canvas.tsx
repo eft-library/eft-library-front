@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import L, {
+  Browser,
   CRS,
   type ImageOverlay as LeafletImageOverlay,
   type LatLngBounds,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/map/leaflet-utils";
 import type { LiveMapCoordinateInfo, LiveMapFloor } from "@/types/api/live-map";
 import type { LiveMapLocation } from "./live-map-utils";
+import { attachLiveMapWheelZoom } from "./live-map-wheel-zoom";
 import { getTerminalMarkerSvg, terminalMarkerColors } from "./live-map-terminal-icons";
 
 export type LiveMapMarkerKind = "quest" | "story" | "event" | "static" | "party";
@@ -1604,6 +1606,7 @@ export function LiveMapCanvas({
     clearLeafletContainer(container);
 
     const animateZoom = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const smoothWheelZoom = animateZoom && Browser.any3d;
     const map = L.map(container, {
       center: getMapCenter(coordinateInfo.image_bounds),
       crs: CRS.Simple,
@@ -1616,12 +1619,13 @@ export function LiveMapCanvas({
       maxBoundsViscosity: 0.1,
       maxZoom: 4,
       minZoom: -2,
-      wheelDebounceTime: 40,
-      wheelPxPerZoomLevel: 240,
+      scrollWheelZoom: !smoothWheelZoom,
+      wheelDebounceTime: 24,
+      wheelPxPerZoomLevel: 48,
       zoom: coordinateInfo.default_zoom_level,
       zoomAnimation: animateZoom,
       zoomDelta: 0.25,
-      zoomSnap: 0.25,
+      zoomSnap: 0.125,
     });
     // Place non-interactive place names above the map and below point markers.
     const landmarkPane = map.createPane("landmarks");
@@ -1665,14 +1669,14 @@ export function LiveMapCanvas({
       const scale = map.getZoomScale(zoom);
       const offset = map.getSize().divideBy(2).subtract(map.latLngToContainerPoint(center).multiplyBy(scale));
       canvas.style.transformOrigin = "0 0";
-      canvas.style.transition = "transform 0.25s cubic-bezier(0, 0, 0.25, 1)";
+      canvas.classList.add("live-map-drawing-zooming");
       canvas.style.transform = `translate(${offset.x}px, ${offset.y}px) scale(${scale})`;
     };
     const endZoomInteraction = () => {
       container.classList.remove("live-map-is-zooming");
       const canvas = drawingCanvasRef.current;
       if (canvas) {
-        canvas.style.transition = "";
+        canvas.classList.remove("live-map-drawing-zooming");
         canvas.style.transform = "";
       }
     };
@@ -1683,6 +1687,7 @@ export function LiveMapCanvas({
     map.on("zoomstart", startZoomInteraction);
     map.on("zoomanim", animateDrawingZoom);
     map.on("zoomend", endZoomInteraction);
+    const detachWheelZoom = smoothWheelZoom ? attachLiveMapWheelZoom(map, endZoomInteraction) : undefined;
 
     map.on("mousemove", (event: LeafletMouseEvent) => {
       const basePosition = unrotateLatLng(
@@ -1884,6 +1889,7 @@ export function LiveMapCanvas({
       window.removeEventListener("blur", endMapDrag);
       window.removeEventListener("keydown", closePopupOnEscape, true);
       resizeObserver.disconnect();
+      detachWheelZoom?.();
       endZoomInteraction();
       markerRef.current?.remove();
       markerRef.current = null;
