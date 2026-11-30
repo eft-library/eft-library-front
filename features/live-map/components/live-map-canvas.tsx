@@ -9,6 +9,7 @@ import L, {
   type LeafletMouseEvent,
   type Map as LeafletMap,
   type Marker as LeafletMarker,
+  type ZoomAnimEvent,
 } from "leaflet";
 
 import {
@@ -260,8 +261,13 @@ function applyImageRotation(overlay: LeafletImageOverlay, rotation: number) {
     return;
   }
 
-  const baseTransform = element.style.transform.replace(/\srotate\([^)]*\)$/, "");
-  element.style.transform = rotation === 0 ? baseTransform : `${baseTransform} rotate(${rotation}deg)`;
+  // Keep Leaflet's zoom scale anchored at the top-left while rotating around the map center.
+  const baseTransform = element.style.transform.replace(/\s+translate\([^)]*\) rotate\([^)]*\) translate\([^)]*\)$/, "");
+  const x = Number(element.dataset.rotationPivotX ?? 50);
+  const y = Number(element.dataset.rotationPivotY ?? 50);
+  element.style.transform = rotation === 0
+    ? baseTransform
+    : `${baseTransform} translate(${x}%, ${y}%) rotate(${rotation}deg) translate(${-x}%, ${-y}%)`;
 }
 
 function getStaticMarkerType(point: LiveMapCanvasMarker) {
@@ -1597,22 +1603,23 @@ export function LiveMapCanvas({
 
     clearLeafletContainer(container);
 
+    const animateZoom = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const map = L.map(container, {
       center: getMapCenter(coordinateInfo.image_bounds),
       crs: CRS.Simple,
       doubleClickZoom: false,
       fadeAnimation: false,
-      markerZoomAnimation: false,
+      markerZoomAnimation: animateZoom,
       maxBounds: getRelaxedMapBounds(
         getRotatedMapBounds(coordinateInfo.map_bounds, coordinateInfo.image_bounds, rotation),
       ),
       maxBoundsViscosity: 0.1,
       maxZoom: 4,
       minZoom: -2,
-      wheelDebounceTime: 80,
+      wheelDebounceTime: 40,
       wheelPxPerZoomLevel: 240,
       zoom: coordinateInfo.default_zoom_level,
-      zoomAnimation: false,
+      zoomAnimation: animateZoom,
       zoomDelta: 0.25,
       zoomSnap: 0.25,
     });
@@ -1651,14 +1658,30 @@ export function LiveMapCanvas({
       container.classList.add("live-map-is-zooming");
       pointMarkerByIdRef.current.forEach(({ marker }) => closePointMarkerTooltip(marker));
     };
+    const animateDrawingZoom = ({ center, zoom }: ZoomAnimEvent) => {
+      const canvas = drawingCanvasRef.current;
+      if (!canvas || !drawingStrokesRef.current.length) return;
+
+      const scale = map.getZoomScale(zoom);
+      const offset = map.getSize().divideBy(2).subtract(map.latLngToContainerPoint(center).multiplyBy(scale));
+      canvas.style.transformOrigin = "0 0";
+      canvas.style.transition = "transform 0.25s cubic-bezier(0, 0, 0.25, 1)";
+      canvas.style.transform = `translate(${offset.x}px, ${offset.y}px) scale(${scale})`;
+    };
     const endZoomInteraction = () => {
       container.classList.remove("live-map-is-zooming");
+      const canvas = drawingCanvasRef.current;
+      if (canvas) {
+        canvas.style.transition = "";
+        canvas.style.transform = "";
+      }
     };
 
     updateRenderBounds();
     map.on("moveend zoomend resize", updateRenderBounds);
     map.on("move zoom viewreset resize", () => redrawDrawingRef.current());
     map.on("zoomstart", startZoomInteraction);
+    map.on("zoomanim", animateDrawingZoom);
     map.on("zoomend", endZoomInteraction);
 
     map.on("mousemove", (event: LeafletMouseEvent) => {
@@ -1861,7 +1884,7 @@ export function LiveMapCanvas({
       window.removeEventListener("blur", endMapDrag);
       window.removeEventListener("keydown", closePopupOnEscape, true);
       resizeObserver.disconnect();
-      container.classList.remove("live-map-is-zooming");
+      endZoomInteraction();
       markerRef.current?.remove();
       markerRef.current = null;
       pointMarkerByIdRef.current.forEach(({ marker }) => marker.remove());
@@ -2049,9 +2072,9 @@ export function LiveMapCanvas({
         const bounds = overlay.getBounds();
         const x = (rotationCenter.lng - bounds.getWest()) / (bounds.getEast() - bounds.getWest());
         const y = (bounds.getNorth() - rotationCenter.lat) / (bounds.getNorth() - bounds.getSouth());
-        element.style.transformOrigin = Number.isFinite(x) && Number.isFinite(y)
-          ? `${x * 100}% ${y * 100}%`
-          : "center";
+        element.style.transformOrigin = "0 0";
+        element.dataset.rotationPivotX = String(Number.isFinite(x) ? x * 100 : 50);
+        element.dataset.rotationPivotY = String(Number.isFinite(y) ? y * 100 : 50);
       }
       applyImageRotation(overlay, animatedRotationRef.current);
 
@@ -2063,17 +2086,17 @@ export function LiveMapCanvas({
     });
 
     const restoreImageRotation = () => {
-      window.requestAnimationFrame(() => {
-        imageOverlayRefs.current.forEach((overlay) =>
-          applyImageRotation(overlay, animatedRotationRef.current),
-        );
-      });
+      imageOverlayRefs.current.forEach((overlay) =>
+        applyImageRotation(overlay, animatedRotationRef.current),
+      );
     };
 
-    map.on("viewreset zoomend", restoreImageRotation);
+    // Apply rotation after the image overlays update their Leaflet transforms.
+    const rotationEvents = "viewreset zoom zoomend zoomanim";
+    map.on(rotationEvents, restoreImageRotation);
 
     return () => {
-      map.off("viewreset zoomend", restoreImageRotation);
+      map.off(rotationEvents, restoreImageRotation);
       imageOverlayRefs.current.forEach((overlay) => overlay.remove());
       imageOverlayRefs.current = [];
     };
