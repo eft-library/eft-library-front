@@ -7,14 +7,17 @@ type AnimatedLeafletMap = LeafletMap & {
   _moveEnd(zoomChanged: boolean): LeafletMap;
 };
 
+const WHEEL_ZOOM_PER_PIXEL = 0.0075;
+const WHEEL_ZOOM_SNAP = 0.0625;
+const MAX_ZOOM_STEP_PER_FRAME = 1;
+
 export function attachLiveMapWheelZoom(map: LeafletMap, onInterrupted: () => void) {
   const camera = map as AnimatedLeafletMap;
   const container = map.getContainer();
-  const snap = map.options.zoomSnap ?? 0.125;
-  const sensitivity = map.options.wheelPxPerZoomLevel ?? 48;
   let frame = 0;
   let lastFrameTime = 0;
   let targetZoom = map.getZoom();
+  let wantedZoom: number | undefined;
   let pendingDelta = 0;
   let pointer: Point | undefined;
   let anchor: { pixel: Point; location: LatLng } | undefined;
@@ -35,6 +38,7 @@ export function attachLiveMapWheelZoom(map: LeafletMap, onInterrupted: () => voi
   function interrupt() {
     if (starting) return;
     if (active) onInterrupted();
+    wantedZoom = undefined;
     cancel();
   }
 
@@ -46,15 +50,19 @@ export function attachLiveMapWheelZoom(map: LeafletMap, onInterrupted: () => voi
     }
 
     if (pendingDelta) {
-      const delta = pendingDelta;
+      const step = Math.max(-MAX_ZOOM_STEP_PER_FRAME, Math.min(MAX_ZOOM_STEP_PER_FRAME, pendingDelta * WHEEL_ZOOM_PER_PIXEL));
       pendingDelta = 0;
-      const distance = 4 * Math.log2(2 / (1 + Math.exp(-Math.abs(delta) / (4 * sensitivity))));
-      const step = snap ? Math.ceil(distance / snap) * snap : distance;
-      const requestedZoom = (active ? targetZoom : currentZoom) + Math.sign(delta) * step;
-      targetZoom = Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), requestedZoom));
+      const min = map.getMinZoom();
+      const max = map.getMaxZoom();
+      wantedZoom = Math.max(min, Math.min(max, (wantedZoom ?? currentZoom) + step));
+      const snappedZoom = Math.round(wantedZoom / WHEEL_ZOOM_SNAP) * WHEEL_ZOOM_SNAP;
+      targetZoom = Math.max(min, Math.min(max, snappedZoom));
     }
 
-    if (!anchor || (!active && targetZoom === currentZoom)) return;
+    if (!anchor || (!active && targetZoom === currentZoom)) {
+      cancel();
+      return;
+    }
     if (!active) {
       starting = true;
       camera._moveStart(true);
