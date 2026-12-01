@@ -7,7 +7,7 @@ type AnimatedLeafletMap = LeafletMap & {
   _moveEnd(zoomChanged: boolean): LeafletMap;
 };
 
-const WHEEL_ZOOM_PER_PIXEL = 0.0075;
+const WHEEL_ZOOM_PER_PIXEL = 1 / 200;
 const WHEEL_ZOOM_SNAP = 0.0625;
 const MAX_ZOOM_STEP_PER_FRAME = 1;
 
