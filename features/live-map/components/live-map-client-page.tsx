@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalDialog } from "@/components/ui/modal-dialog";
+
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -3666,62 +3668,54 @@ export function LiveMapClientPage({
             </div>
 
             {isClearDrawingConfirmOpen ? (
-              <div
-                className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-                onMouseDown={(event) => {
-                  if (event.currentTarget === event.target) {
-                    setIsClearDrawingConfirmOpen(false);
-                  }
-                }}
+              <ModalDialog
+                label={copy.clearDrawing}
+                role="alertdialog"
+                descriptionId="clear-drawing-dialog-description"
+                onDismiss={() => setIsClearDrawingConfirmOpen(false)}
+                dismissOnBackdrop
+                className="max-w-sm"
               >
-                <div
-                  role="alertdialog"
-                  aria-modal="true"
-                  aria-labelledby="clear-drawing-dialog-title"
-                  aria-describedby="clear-drawing-dialog-description"
-                  className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-[#3a3d41] dark:bg-[#1f2124]"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400">
-                      <Trash2 className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2
-                        id="clear-drawing-dialog-title"
-                        className="font-black text-gray-900 dark:text-white"
-                      >
-                        {copy.clearDrawing}
-                      </h2>
-                      <p
-                        id="clear-drawing-dialog-description"
-                        className="mt-1.5 text-sm leading-6 text-gray-600 dark:text-gray-300"
-                      >
-                        {copy.clearDrawingConfirm}
-                      </p>
-                    </div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400">
+                    <Trash2 className="h-5 w-5" />
                   </div>
-                  <div className="mt-5 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      autoFocus
-                      onClick={() => setIsClearDrawingConfirmOpen(false)}
-                      className="h-9 rounded-md border border-gray-200 px-4 text-sm font-bold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-[#3a3d41] dark:text-gray-200 dark:hover:bg-[#2a2d31]"
-                    >
-                      {copy.cancel}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setClearDrawingRequest((value) => value + 1);
-                        setIsClearDrawingConfirmOpen(false);
-                      }}
-                      className="h-9 rounded-md bg-red-500 px-4 text-sm font-black text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 dark:focus:ring-offset-[#1f2124]"
+                  <div className="min-w-0">
+                    <h2
+                      id="clear-drawing-dialog-title"
+                      className="font-black text-gray-900 dark:text-white"
                     >
                       {copy.clearDrawing}
-                    </button>
+                    </h2>
+                    <p
+                      id="clear-drawing-dialog-description"
+                      className="mt-1.5 text-sm leading-6 text-gray-600 dark:text-gray-300"
+                    >
+                      {copy.clearDrawingConfirm}
+                    </p>
                   </div>
                 </div>
-              </div>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => setIsClearDrawingConfirmOpen(false)}
+                    className="h-9 rounded-md border border-gray-200 px-4 text-sm font-bold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-[#3a3d41] dark:text-gray-200 dark:hover:bg-[#2a2d31]"
+                  >
+                    {copy.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClearDrawingRequest((value) => value + 1);
+                      setIsClearDrawingConfirmOpen(false);
+                    }}
+                    className="h-9 rounded-md bg-red-500 px-4 text-sm font-black text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 dark:focus:ring-offset-[#1f2124]"
+                  >
+                    {copy.clearDrawing}
+                  </button>
+                </div>
+              </ModalDialog>
             ) : null}
 
             <div className="absolute bottom-3 left-3 right-3 grid gap-2 rounded-md border border-gray-200 bg-white/90 p-3 text-xs shadow-lg backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/90 sm:left-auto sm:right-3 sm:w-80">

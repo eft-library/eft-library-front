@@ -52,6 +52,9 @@ const copyByLocale = {
     trendLabel: "가격 흐름",
     sizeLabel: "크기",
     noResults: "검색 결과가 없습니다.",
+    loading: "시세를 불러오는 중…",
+    retry: "다시 시도",
+    detailError: "선택한 아이템의 상인별 시세와 변동 내역을 불러오지 못했어요.",
     backendIssue: "시세 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
     fleaLabel: "플리 마켓",
     traderLabel: "최고 상인 판매가",
@@ -75,6 +78,9 @@ const copyByLocale = {
     trendLabel: "Trend",
     sizeLabel: "Size",
     noResults: "No search results found.",
+    loading: "Loading prices…",
+    retry: "Retry",
+    detailError: "Could not load trader prices and price history for this item.",
     backendIssue: "Failed to load the price data. Please try again shortly.",
     fleaLabel: "Flea market",
     traderLabel: "Best trader price",
@@ -98,6 +104,9 @@ const copyByLocale = {
     trendLabel: "価格推移",
     sizeLabel: "サイズ",
     noResults: "検索結果がありません。",
+    loading: "相場を読み込み中…",
+    retry: "再試行",
+    detailError: "選択したアイテムのトレーダー価格と履歴を読み込めませんでした。",
     backendIssue: "価格データの読み込みに失敗しました。しばらくしてからもう一度お試しください。",
     fleaLabel: "フリーマーケット",
     traderLabel: "最高トレーダー価格",
@@ -228,23 +237,32 @@ function fetchPriceSearchIndex(page: number, word: string) {
   );
 }
 
-function fetchPriceDetail(normalizedName: string) {
-  return staticJsonGetWithFallback<PriceSearchItem>("price", `/static/price/v3/details/${normalizedName}.json`, {
-    fallback: async () => {
-      const response = await apiGet<PriceSearchResponse>(getPriceSearchEndpoint(1, 20, normalizedName), {
-        revalidate: 60 * 60,
-      });
-      const item = response.data.find((entry) => entry.normalized_name === normalizedName) ?? response.data[0];
+async function fetchPriceDetail({ normalized_name: slug, name_en: name }: PriceSearchIndexItem) {
+  const item = await staticJsonGetWithFallback<PriceSearchItem>(
+    "price",
+    `/static/price/v3/details/${slug}.json`,
+    {
+      fallback: async () => {
+        const response = await apiGet<PriceSearchResponse>(getPriceSearchEndpoint(1, 20, name), {
+          revalidate: 60 * 60,
+        });
+        const matchingItem = response.data.find((entry) => entry.normalized_name === slug);
 
-      if (!item) {
-        throw new Error(`Price detail fallback returned empty data for ${normalizedName}`);
-      }
+        if (!matchingItem) {
+          throw new Error(`Price search returned no exact match for ${slug}`);
+        }
 
-        return item;
+        return matchingItem;
       },
       revalidate: 60 * 60,
     },
   );
+
+  if (item.normalized_name !== slug) {
+    throw new Error(`Price detail returned a different item for ${slug}`);
+  }
+
+  return item;
 }
 
 export function PricePage({ locale }: { locale: Locale }) {
@@ -300,21 +318,21 @@ export function PricePage({ locale }: { locale: Locale }) {
     };
   }, [locale, page, searchIndex, searchWord]);
 
-  const { data: selectedDetail } = useQuery({
-    enabled:
-      Array.isArray(searchIndex) && Boolean(selectedItem?.normalized_name),
+  const usesStaticIndex = Array.isArray(searchIndex);
+  const detailQuery = useQuery({
+    enabled: usesStaticIndex && selectedItem !== null,
     queryKey: ["price-detail", selectedItem?.normalized_name],
-    queryFn: () => fetchPriceDetail(selectedItem?.normalized_name ?? ""),
+    queryFn: () => {
+      if (!selectedItem) throw new Error("No price item selected");
+      return fetchPriceDetail(selectedItem);
+    },
     staleTime: 60 * 60 * 1000,
   });
 
-  const apiDetail = !Array.isArray(searchIndex)
-    ? searchIndex?.data.find((item) => item.id === selectedItem?.id)
-    : undefined;
-  const activeDetail =
-    Array.isArray(searchIndex) ? selectedDetail : apiDetail;
-  const detailItem =
-    activeDetail ?? (Array.isArray(searchIndex) ? selectedItem : undefined);
+  const activeDetail = usesStaticIndex
+    ? detailQuery.data
+    : searchIndex?.data.find((item) => item.normalized_name === selectedItem?.normalized_name);
+  const detailItem = activeDetail ?? selectedItem;
 
   useEffect(() => {
     if (!data) {
@@ -563,6 +581,17 @@ export function PricePage({ locale }: { locale: Locale }) {
               <h2 className="text-lg font-black">{copy.selectedLabel}</h2>
               {detailItem && localizedSelectedName ? (
                 <div className="mt-5 space-y-5">
+                  {usesStaticIndex && detailQuery.isLoading && (
+                    <p role="status" className="text-sm text-foreground/75">{copy.loading}</p>
+                  )}
+                  {usesStaticIndex && detailQuery.isError && (
+                    <div className="rounded-lg border border-line bg-surface-elevated p-3 text-sm">
+                      <p role="alert">{copy.detailError}</p>
+                      <button type="button" onClick={() => void detailQuery.refetch()} className="mt-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-accent">
+                        {copy.retry}
+                      </button>
+                    </div>
+                  )}
                   <div className="flex flex-col gap-5 sm:flex-row">
                     <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50 dark:border-[#2a3038] dark:bg-[#20242b]">
                       <Image

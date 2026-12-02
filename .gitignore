@@ -44,3 +44,5 @@ next-env.d.ts
 log.out
 /log_history/
 /logs
+
+docs/
