@@ -29,7 +29,7 @@ import {
   saveHideoutStations,
 } from "@/features/hideout/api";
 import type { Locale } from "@/i18n/config";
-import { pickLocalizedField } from "@/lib/utils/localized-text";
+import { getLocalizedName } from "@/lib/utils/localized-text";
 import type {
   HideoutAllItemRequirement,
   HideoutBonus,
@@ -64,19 +64,6 @@ const LEVEL_GRADIENTS = [
   "from-[#5A5FAA] to-[#914FA3]",
   "from-[#914FA3] to-[#D4A076]",
 ];
-
-function getLocalizedName(
-  value: { name_en: string; name_ko: string; name_ja: string },
-  locale: Locale,
-) {
-  const localized = pickLocalizedField(
-    value as unknown as Record<string, unknown>,
-    locale,
-    "name",
-  );
-
-  return typeof localized === "string" && localized ? localized : value.name_en;
-}
 
 function formatSecondsToDuration(totalSeconds: number) {
   if (totalSeconds <= 0) {

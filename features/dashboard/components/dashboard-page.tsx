@@ -435,7 +435,12 @@ export function DashboardPage({
   initialStartDate: string;
   initialEndDate: string;
 }) {
-  const [dashboard, setDashboard] = useState(initialDashboard);
+  const [report, setReport] = useState({
+    dashboard: initialDashboard,
+    startDate: initialStartDate,
+    endDate: initialEndDate,
+  });
+  const { dashboard } = report;
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(initialEndDate);
   const [isLoading, setIsLoading] = useState(false);
@@ -457,7 +462,7 @@ export function DashboardPage({
 
     try {
       const nextDashboard = await getDashboardAnalysis({ startDate, endDate });
-      setDashboard(nextDashboard);
+      setReport({ dashboard: nextDashboard, startDate, endDate });
     } catch {
       setNotice("대시보드 데이터를 불러오지 못했습니다.");
     } finally {
@@ -511,7 +516,7 @@ export function DashboardPage({
           </div>
         ) : null}
 
-        <TotalRequestCard total={totalRequests} startDate={startDate} endDate={endDate} />
+        <TotalRequestCard total={totalRequests} startDate={report.startDate} endDate={report.endDate} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <TopEndpointsChart endpoints={dashboard.endpoint} />

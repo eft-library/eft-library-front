@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft } from "lucide-react";
 import { RichHtmlImageViewer } from "@/components/shared/rich-html-image-viewer";
 import { formatIsoDateTime } from "@/lib/utils/date-time";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
+import { getInformationBoardDisplayTitle } from "@/features/information-board/config";
 import type { Locale } from "@/i18n/config";
 import type { InformationDetailResponse } from "@/types/api/news";
 
@@ -19,14 +20,6 @@ interface InformationDetailPageProps {
   };
 }
 
-function getDisplayTitle(path: string, title: string) {
-  if (path === "notice") {
-    return "공지사항";
-  }
-
-  return title;
-}
-
 export function InformationDetailPage({
   boardPath,
   boardTitle,
@@ -34,7 +27,7 @@ export function InformationDetailPage({
   locale,
   labels,
 }: InformationDetailPageProps) {
-  const displayTitle = getDisplayTitle(boardPath, boardTitle);
+  const displayTitle = getInformationBoardDisplayTitle(boardPath, boardTitle);
   const title = String(
     pickLocalizedField(
       detail.information as unknown as Record<string, unknown>,

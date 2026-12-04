@@ -6,18 +6,14 @@ import { cn } from "@/lib/utils/class-name";
 import { partyButton } from "../party/party-forms";
 import { partyText, type PartyLocale } from "../party/copy";
 import { ChatModerationNotice } from "./chat-moderation-notice";
+import { useChatScroll } from "./use-chat-scroll";
 import { useLiveMapChat } from "./use-live-map-chat";
 
 export function PartyChatSection({ roomId, locale }: { roomId: string; locale: PartyLocale }) {
   const chat = useLiveMapChat();
   const t = (ko: string, en: string, ja: string) => partyText(locale, ko, en, ja);
   const [message, setMessage] = useState("");
-  const [hasNewMessage, setHasNewMessage] = useState(false);
   const loadedRoomRef = useRef<string | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const atBottomRef = useRef(true);
-  const loadingOlderRef = useRef(false);
-  const previousCountRef = useRef(0);
   const messages = useMemo(
     () => chat.messages.party.filter((entry) => entry.room_id === roomId).reverse(),
     [chat.messages.party, roomId],
@@ -25,6 +21,8 @@ export function PartyChatSection({ roomId, locale }: { roomId: string; locale: P
   const outgoing = chat.outgoing
     .filter((entry) => entry.channel === "party" && entry.roomId === roomId)
     .sort((a, b) => a.createdAt - b.createdAt);
+  const { hasNewMessage, listRef, loadOlder, scrollToLatest, onScroll } =
+    useChatScroll(messages.length, outgoing.length, true, 40);
 
   useEffect(() => {
     if (loadedRoomRef.current === roomId) return;
@@ -32,54 +30,12 @@ export function PartyChatSection({ roomId, locale }: { roomId: string; locale: P
     void chat.loadLatest("party", roomId).catch(() => { loadedRoomRef.current = null; });
   }, [chat, roomId]);
 
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      const list = listRef.current;
-      if (!list) return;
-      const count = messages.length + outgoing.length;
-      if (loadingOlderRef.current) {
-        loadingOlderRef.current = false;
-        previousCountRef.current = count;
-        return;
-      }
-      if (atBottomRef.current || previousCountRef.current === 0) {
-        list.scrollTop = list.scrollHeight;
-        setHasNewMessage(false);
-      } else if (count > previousCountRef.current) {
-        setHasNewMessage(true);
-      }
-      previousCountRef.current = count;
-    });
-  }, [messages.length, outgoing.length]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const value = message.trim();
     if (!value || value.length > 300) return;
     if (chat.sendMessage("party", value, roomId)) setMessage("");
-  }
-
-  async function loadOlder() {
-    const list = listRef.current;
-    const previousHeight = list?.scrollHeight ?? 0;
-    const previousTop = list?.scrollTop ?? 0;
-    loadingOlderRef.current = true;
-    try {
-      await chat.loadOlder("party", roomId);
-      requestAnimationFrame(() => {
-        if (list) list.scrollTop = previousTop + list.scrollHeight - previousHeight;
-        loadingOlderRef.current = false;
-      });
-    } catch {
-      loadingOlderRef.current = false;
-    }
-  }
-
-  function scrollToLatest() {
-    const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-    atBottomRef.current = true;
-    setHasNewMessage(false);
   }
 
   return (
@@ -89,9 +45,9 @@ export function PartyChatSection({ roomId, locale }: { roomId: string; locale: P
         <MessageCircle className="h-4 w-4 text-orange-500" />
         <h3 className="flex-1 text-sm font-bold">{t("파티 채팅", "Party chat", "パーティーチャット")}</h3>
       </div>
-      <div ref={listRef} onScroll={(event) => { const element = event.currentTarget; atBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40; if (atBottomRef.current) setHasNewMessage(false); }} className="relative h-52 overflow-y-auto overscroll-contain px-1 py-3">
+      <div ref={listRef} onScroll={onScroll} className="relative h-52 overflow-y-auto overscroll-contain px-1 py-3">
         {chat.nextBefore.party && (
-          <button type="button" className={`${partyButton} mx-auto mb-3 flex`} disabled={chat.busy} onClick={() => void loadOlder()}>
+          <button type="button" className={`${partyButton} mx-auto mb-3 flex`} disabled={chat.busy} onClick={() => void loadOlder(() => chat.loadOlder("party", roomId))}>
             {chat.busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
             {t("이전 메시지", "Older messages", "以前のメッセージ")}
           </button>

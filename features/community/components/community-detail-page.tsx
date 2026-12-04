@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransientNotice } from "@/hooks/use-transient-notice";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -140,7 +142,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   } | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
-  const [notice, setNotice] = useState("");
+  const { notice, showNotice } = useTransientNotice();
   const [reportTarget, setReportTarget] = useState<
     | { type: "post"; id: string; reportedEmail: string }
     | { type: "comment"; id: string; reportedEmail: string }
@@ -254,11 +256,6 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   async function refreshDetail() {
     const nextDetail = await getCommunityDetail(id, "", userEmail);
     setDetail(nextDetail);
-  }
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2200);
   }
 
   async function requireLogin() {

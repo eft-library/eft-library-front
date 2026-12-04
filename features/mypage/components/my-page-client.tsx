@@ -40,6 +40,7 @@ import {
   getMyPagePostsEndpoint,
 } from "@/lib/config/api-endpoints";
 import { formatIsoDate, formatIsoDateTime } from "@/lib/utils/date-time";
+import { getNotificationPayload } from "@/lib/utils/notification";
 import type {
   MyPageBlocksResponse,
   MyPageBookmarkEntry,
@@ -138,25 +139,6 @@ function getPostHref(post: Pick<MyPagePostEntry, "id" | "slug">) {
 
 function getDisplayName(email: string, nickname?: string | null) {
   return nickname || email;
-}
-
-function getPayloadObject(payload: MyPageNotificationEntry["payload"]) {
-  if (!payload) {
-    return {};
-  }
-
-  if (typeof payload === "string") {
-    try {
-      const parsed = JSON.parse(payload) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : { message: payload };
-    } catch {
-      return { message: payload };
-    }
-  }
-
-  return payload;
 }
 
 function getPayloadText(payload: Record<string, unknown>, key: string) {
@@ -637,7 +619,7 @@ function buildPreviewText(value: string, maxLength = 120) {
 }
 
 function NotificationCard({ entry }: { entry: MyPageNotificationEntry }) {
-  const payload = getPayloadObject(entry.payload);
+  const payload = getNotificationPayload(entry.payload);
   const title = getPayloadText(payload, "title");
   const author = getPayloadText(payload, "author_nickname");
   const url = getPayloadText(payload, "url");

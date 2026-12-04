@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransientNotice } from "@/hooks/use-transient-notice";
+
 import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -46,7 +48,7 @@ import {
   toggleQuestCompletion,
 } from "@/lib/quest/quest-completion";
 import { cn } from "@/lib/utils/class-name";
-import { pickLocalizedField } from "@/lib/utils/localized-text";
+import { getLocalizedName } from "@/lib/utils/localized-text";
 import type { ProgressItemResponse, ProgressTrackedItem } from "@/types/api/progress";
 import type {
   RoadmapEdge,
@@ -204,19 +206,6 @@ const nodeTypes: NodeTypes = {
   questNode: QuestFlowNode,
   traderNode: TraderFlowNode,
 };
-
-function getLocalizedName(
-  value: { name_en: string; name_ko: string; name_ja: string },
-  locale: Locale,
-) {
-  const localized = pickLocalizedField(
-    value as unknown as Record<string, unknown>,
-    locale,
-    "name",
-  );
-
-  return typeof localized === "string" && localized ? localized : value.name_en;
-}
 
 const affinityTypes: QuestAffinityType[] = [
   "level_1",
@@ -408,7 +397,7 @@ function RoadmapCanvas({
   const [completed, setCompleted] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchIndex, setSearchIndex] = useState(0);
-  const [notice, setNotice] = useState("");
+  const { notice, showNotice } = useTransientNotice();
   const [progressData, setProgressData] = useState<ProgressItemResponse | null>(null);
   const [selectedKappaItems, setSelectedKappaItems] = useState<string[]>([]);
   const [selectedRebirthItems, setSelectedRebirthItems] = useState<string[]>([]);
@@ -459,7 +448,7 @@ function RoadmapCanvas({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, copy.loadFailed]);
+  }, [accessToken, copy.loadFailed, showNotice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -483,7 +472,7 @@ function RoadmapCanvas({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, copy.progressLoadFailed]);
+  }, [accessToken, copy.progressLoadFailed, showNotice]);
 
   const completedSet = useMemo(() => new Set(completed), [completed]);
   completedRef.current = completedSet;
@@ -569,11 +558,6 @@ function RoadmapCanvas({
   useEffect(() => {
     setSearchIndex(0);
   }, [searchQuery]);
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2200);
-  }
 
   async function handleSave() {
     if (!accessToken) {

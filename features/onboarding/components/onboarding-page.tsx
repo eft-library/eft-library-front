@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -21,6 +21,7 @@ const copyByLocale = {
     signIn: "로그인 후 진행",
     signInNotice: "온보딩은 로그인된 사용자만 진행할 수 있습니다.",
     duplicateError: "이미 사용 중인 닉네임입니다.",
+    checkError: "중복 확인에 실패했습니다. 다시 시도해 주세요.",
     available: "사용 가능한 닉네임입니다.",
     resultTitle: "처리 결과",
   },
@@ -36,6 +37,7 @@ const copyByLocale = {
     signIn: "Continue with login",
     signInNotice: "You need to sign in before onboarding.",
     duplicateError: "This nickname is already in use.",
+    checkError: "Could not check this nickname. Please try again.",
     available: "This nickname is available.",
     resultTitle: "Result",
   },
@@ -51,6 +53,7 @@ const copyByLocale = {
     signIn: "ログインして続行",
     signInNotice: "オンボーディングはログイン後に利用できます。",
     duplicateError: "すでに使用されているニックネームです。",
+    checkError: "重複確認に失敗しました。もう一度お試しください。",
     available: "使用可能なニックネームです。",
     resultTitle: "結果",
   },
@@ -124,6 +127,7 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
   const { data: session, status, update } = useSession();
 
   const [nickname, setNickname] = useState("");
+  const nicknameRevision = useRef(0);
   const [duplicateState, setDuplicateState] = useState<"idle" | "available" | "duplicate">(
     "idle",
   );
@@ -136,12 +140,15 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
   const isValid = validationErrors.length === 0 && nickname.length >= 2 && nickname.length <= 12;
 
   async function handleCheckDuplicate() {
-    if (!session?.accessToken || !isValid) {
+    if (!session?.accessToken || !isValid || isChecking || isSubmitting) {
       return;
     }
 
+    const revision = nicknameRevision.current;
+
     try {
       setIsChecking(true);
+      setDuplicateState("idle");
       setErrorMessage(null);
 
       const data = await authenticatedApiRequest<{ result: number }>(
@@ -153,17 +160,20 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
         },
       );
 
-      setDuplicateState(data.result === 0 ? "available" : "duplicate");
+      if (revision === nicknameRevision.current) {
+        setDuplicateState(data.result === 0 ? "available" : "duplicate");
+      }
     } catch {
-      setErrorMessage(copy.duplicateError);
-      setDuplicateState("duplicate");
+      if (revision === nicknameRevision.current) {
+        setErrorMessage(copy.checkError);
+      }
     } finally {
       setIsChecking(false);
     }
   }
 
   async function handleSubmit() {
-    if (!session?.accessToken || !isValid || duplicateState !== "available") {
+    if (!session?.accessToken || !isValid || duplicateState !== "available" || isChecking || isSubmitting) {
       return;
     }
 
@@ -236,8 +246,11 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
             </label>
             <input
               value={nickname}
+              readOnly={isSubmitting}
               onChange={(event) => {
+                nicknameRevision.current += 1;
                 setNickname(event.target.value);
+                setErrorMessage(null);
                 setDuplicateState("idle");
                 setResultMessage(null);
               }}
@@ -270,7 +283,7 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={handleCheckDuplicate}
-              disabled={!isValid || isChecking}
+              disabled={!isValid || isChecking || isSubmitting}
               className="rounded-lg border border-orange-400 px-4 py-2 text-sm font-semibold text-orange-500 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400 dark:hover:bg-orange-500/10 dark:disabled:border-gray-700"
             >
               {isChecking ? copy.checking : copy.checkDuplicate}
@@ -278,7 +291,7 @@ export function OnboardingPage({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={!isValid || duplicateState !== "available" || isSubmitting}
+              disabled={!isValid || duplicateState !== "available" || isChecking || isSubmitting}
               className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-700"
             >
               {copy.submit}

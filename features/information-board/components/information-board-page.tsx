@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
+import { getInformationBoardDisplayTitle } from "@/features/information-board/config";
 import type { Locale } from "@/i18n/config";
 import type { InformationListResponse } from "@/types/api/news";
 
@@ -62,14 +63,6 @@ const boardTabs = [
   { path: "event", label: "이벤트" },
 ];
 
-function getDisplayTitle(path: string, title: string) {
-  if (path === "notice") {
-    return "공지사항";
-  }
-
-  return title;
-}
-
 export function InformationBoardPage({
   boardPath,
   boardTitle,
@@ -79,7 +72,7 @@ export function InformationBoardPage({
 }: InformationBoardPageProps) {
   const hasPreviousPage = board.current_page > 1;
   const hasNextPage = board.current_page < board.max_pages;
-  const displayTitle = getDisplayTitle(boardPath, boardTitle);
+  const displayTitle = getInformationBoardDisplayTitle(boardPath, boardTitle);
   const maxPages = Math.max(board.max_pages, 1);
   const paginationItems = getPaginationItems(board.current_page, maxPages);
 

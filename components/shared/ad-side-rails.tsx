@@ -3,21 +3,15 @@
 import { usePathname } from "next/navigation";
 
 import { VerticalAdBanner } from "@/components/shared/ad-banner";
+import { isLiveMapPath } from "@/lib/config/live-map-path";
 
-const disabledPrefixes = ["/live-map"];
 const railPositionClass =
   "pointer-events-none fixed top-1/2 z-10 hidden w-40 -translate-y-1/2";
-
-function isDisabledPath(pathname: string) {
-  return disabledPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
 
 export function AdSideRails() {
   const pathname = usePathname();
 
-  if (isDisabledPath(pathname)) {
+  if (isLiveMapPath(pathname)) {
     return null;
   }
 

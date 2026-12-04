@@ -35,7 +35,7 @@ Cloudflare는 DNS Only로 사용하며, HTTPS·WSS 요청은 원본 서버의 Ng
 | ---------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 게임 정보        | 아이템·퀘스트·지도·보스·은신처·스토리·이벤트 조회                                  | `features/item`, `features/quest`, `features/map`, `features/boss`, `features/hideout`, `features/story`, `features/information-board` |
 | 시세·랭킹        | PVP·PVE·시즌 PVP 가격, 가격 이력, 상인 가격, 시즌 선택과 가치 랭킹                 | `features/price`, `features/rank`                                                                                                      |
-| 진행 관리        | 퀘스트 로드맵과 사용자 진행 상태                                                   | `features/roadmap`, `features/roadmap-new`                                                                                             |
+| 진행 관리        | 퀘스트 로드맵과 사용자 진행 상태                                                   | `features/roadmap`                                                                                                                     |
 | 라이브 맵        | 층·마커·목표 위치 표시, 내 위치 찾기, 지도 자동 전환, 레이드 타이머, BTR 예상 경로 | `features/live-map`                                                                                                                    |
 | 파티·채팅        | 파티 모집·초대, 위치·마커 공유, 접속자·채팅, 초대 수신 설정과 관리자 제재          | `features/live-map/party`, `features/live-map/chat`                                                                                    |
 | 커뮤니티·내 정보 | 게시글·댓글·반응, 프로필·북마크·알림 등 사용자 화면                                | `features/community`, `features/mypage`                                                                                                |
@@ -84,7 +84,7 @@ Google OAuth와 NextAuth의 JWT 세션을 사용합니다. 로그인과 토큰 �
 | Next.js / React                   | `16.4.2` / `19.3.1`    | App Router, 서버 렌더링과 화면 구성 |
 | TypeScript                        | `^6.0.3`               | API·컴포넌트 타입 검사              |
 | Tailwind CSS / next-themes        | `^4.3.3` / `^0.4.6`    | 반응형 UI와 테마                    |
-| next-auth / next-intl             | `^4.24.15` / `^4.14.9` | Google 로그인과 다국어              |
+| next-auth                         | `^4.24.15`             | Google 로그인                       |
 | TanStack Query / Zustand          | `^5.104.5` / `^5.0.16` | 서버 상태 캐시와 클라이언트 상태    |
 | React Leaflet / React Three Fiber | `^5.0.0` / `^9.8.2`    | 2D 지도와 3D 지도                   |
 | React Flow / Recharts             | `^12.12.0` / `^3.10.1` | 퀘스트 흐름과 차트                  |

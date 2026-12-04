@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransientNotice } from "@/hooks/use-transient-notice";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -33,7 +35,7 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
   const [contents, setContents] = useState("");
   const [slug, setSlug] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const { notice, showNotice, clearNotice } = useTransientNotice();
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const isUpdate = Boolean(postParam);
@@ -49,8 +51,8 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
     setContents("");
     setSlug("");
     setError(null);
-    setNotice("");
-  }, [isUpdate]);
+    clearNotice();
+  }, [clearNotice, isUpdate]);
 
   useEffect(() => {
     if (!isUpdate || !session?.accessToken || !postId) {
@@ -66,11 +68,6 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
       })
       .catch(() => setError("수정할 게시글을 불러오지 못했습니다."));
   }, [isUpdate, postId, session?.accessToken]);
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2200);
-  }
 
   async function submitPost(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

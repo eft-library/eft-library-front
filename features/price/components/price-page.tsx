@@ -21,6 +21,7 @@ import { apiGet } from "@/lib/api/api-client";
 import { staticJsonGetWithFallback } from "@/lib/api/static-json-client";
 import { getPriceSearchEndpoint } from "@/lib/config/api-endpoints";
 import { formatIsoDateTime } from "@/lib/utils/date-time";
+import { formatPrice } from "@/lib/utils/format-price";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
 import type { Locale } from "@/i18n/config";
 import type {
@@ -169,18 +170,6 @@ const priceModeTheme = {
   ...basePriceModeTheme,
   "pvp-season": basePriceModeTheme.pvp,
 };
-
-function formatPrice(value: number | null, locale: Locale) {
-  if (value === null) {
-    return "-";
-  }
-
-  const formattedValue = new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "ja" ? "ja-JP" : "en-US").format(
-    value,
-  );
-
-  return `${formattedValue} ₽`;
-}
 
 function hasFleaPrice(
   summary: PriceSummaryRow | null,

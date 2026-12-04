@@ -131,3 +131,11 @@ export function getInformationBoardPageCopy(
     backToListLabel: informationBoardUiCopy.backToListLabel[locale],
   };
 }
+
+export function getInformationBoardDisplayTitle(path: string, title: string) {
+  if (path === "notice") {
+    return "공지사항";
+  }
+
+  return title;
+}

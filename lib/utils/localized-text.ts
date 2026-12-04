@@ -26,3 +26,7 @@ export function pickLocalizedField<T extends Record<string, unknown>>(
   const key = `${prefix}_${locale}` as keyof T;
   return value[key];
 }
+
+export function getLocalizedName(value: LocalizedName, locale: SupportedLocale) {
+  return pickLocalizedText(value, locale) || value.name_en;
+}

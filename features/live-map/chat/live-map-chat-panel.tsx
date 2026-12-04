@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import {
   LoaderCircle,
@@ -21,6 +21,7 @@ import { ChatModerationNotice } from "./chat-moderation-notice";
 import { ChatRestrictionsPanel } from "./chat-restrictions-panel";
 import { ChatUserMenu } from "./chat-user-menu";
 import { ChatOnlineUsers } from "./chat-online-users";
+import { useChatScroll } from "./use-chat-scroll";
 import { useLiveMapChat } from "./use-live-map-chat";
 
 
@@ -79,37 +80,14 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
   const [restrictionsOpen, setRestrictionsOpen] = useState(false);
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; nickname: string }>>([]);
-  const [hasNewMessage, setHasNewMessage] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
-  const atBottomRef = useRef(true);
-  const loadingOlderRef = useRef(false);
-  const previousCountRef = useRef(0);
   const messages = chat.messages.lobby;
   const outgoing = chat.outgoing
     .filter((entry) => entry.channel === "lobby")
     .sort((a, b) => a.createdAt - b.createdAt);
+  const { hasNewMessage, listRef, loadOlder, scrollToLatest, onScroll } =
+    useChatScroll(messages.length, outgoing.length, chat.open, 48);
   const chronological = useMemo(() => [...messages].reverse(), [messages]);
 
-  useEffect(() => {
-    if (!chat.open) return;
-    requestAnimationFrame(() => {
-      const list = listRef.current;
-      if (!list) return;
-      const count = messages.length + outgoing.length;
-      if (loadingOlderRef.current) {
-        loadingOlderRef.current = false;
-        previousCountRef.current = count;
-        return;
-      }
-      if (atBottomRef.current || previousCountRef.current === 0) {
-        list.scrollTop = list.scrollHeight;
-        setHasNewMessage(false);
-      } else if (count > previousCountRef.current) {
-        setHasNewMessage(true);
-      }
-      previousCountRef.current = count;
-    });
-  }, [chat.open, messages.length, outgoing.length]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 3000);
@@ -154,29 +132,6 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
     } catch {
       // Keep the list open so the user can retry.
     }
-  }
-
-  async function loadOlder() {
-    const list = listRef.current;
-    const previousHeight = list?.scrollHeight ?? 0;
-    const previousTop = list?.scrollTop ?? 0;
-    loadingOlderRef.current = true;
-    try {
-      await chat.loadOlder("lobby");
-      requestAnimationFrame(() => {
-        if (list) list.scrollTop = previousTop + list.scrollHeight - previousHeight;
-        loadingOlderRef.current = false;
-      });
-    } catch {
-      loadingOlderRef.current = false;
-    }
-  }
-
-  function scrollToLatest() {
-    const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-    atBottomRef.current = true;
-    setHasNewMessage(false);
   }
 
   return (
@@ -262,9 +217,9 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
                   <button className={partyButton} onClick={chat.reconnect}>{t("재연결", "Retry", "再接続")}</button>
                 </div>
               )}
-              <div ref={listRef} onScroll={(event) => { const element = event.currentTarget; atBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48; if (atBottomRef.current) setHasNewMessage(false); }} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+              <div ref={listRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
                 {chat.nextBefore.lobby && (
-                  <button className={`${partyButton} mx-auto mb-3 flex`} disabled={chat.busy} onClick={() => void loadOlder()}>
+                  <button className={`${partyButton} mx-auto mb-3 flex`} disabled={chat.busy} onClick={() => void loadOlder(() => chat.loadOlder("lobby"))}>
                     {chat.busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                     {t("이전 메시지", "Older messages", "以前のメッセージ")}
                   </button>

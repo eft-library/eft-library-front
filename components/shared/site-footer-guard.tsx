@@ -3,19 +3,12 @@
 import { usePathname } from "next/navigation";
 
 import { SiteFooter } from "@/components/shared/site-footer";
-
-const disabledPrefixes = ["/live-map"];
-
-function isDisabledPath(pathname: string) {
-  return disabledPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
+import { isLiveMapPath } from "@/lib/config/live-map-path";
 
 export function SiteFooterGuard() {
   const pathname = usePathname();
 
-  if (isDisabledPath(pathname)) {
+  if (isLiveMapPath(pathname)) {
     return null;
   }
 
