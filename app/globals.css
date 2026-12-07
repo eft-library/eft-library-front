@@ -1,8 +1,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "@xyflow/react/dist/style.css";
 @plugin "@tailwindcss/typography";
+
+@source "../{app,assets,components,features,hooks,i18n,lib,store,types}/**/*.{ts,tsx}";
 
 :root {
   --background: #f9fafb;

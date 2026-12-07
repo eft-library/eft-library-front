@@ -1,11 +1,6 @@
 import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 
-const snapshotRoots = {
-  modding: path.join(process.cwd(), "public/static/modding/v3"),
-  trader: path.join(process.cwd(), "public/static/trader/v3"),
-};
-
 function errorResponse(status: number) {
   return Response.json(
     { status, msg: status === 404 ? "NOT_FOUND" : "UNAVAILABLE", data: null },
@@ -20,7 +15,7 @@ function errorResponse(status: number) {
 }
 
 export async function serveStaticSnapshot(
-  domain: keyof typeof snapshotRoots,
+  domain: "modding" | "trader",
   allowedPath: RegExp,
   segments: string[],
 ) {
@@ -29,7 +24,9 @@ export async function serveStaticSnapshot(
   try {
     // Resolve links as well as path segments: only files inside this domain's
     // public directory may be served, even when public itself is a mounted link.
-    const root = await realpath(snapshotRoots[domain]);
+    const root = domain === "modding"
+      ? await realpath(path.join(process.cwd(), "public/static/modding/v3"))
+      : await realpath(path.join(process.cwd(), "public/static/trader/v3"));
     const filename = await realpath(path.join(root, relativePath));
     if (!filename.startsWith(`${root}${path.sep}`)) return errorResponse(404);
     const json = await readFile(filename, "utf8");
