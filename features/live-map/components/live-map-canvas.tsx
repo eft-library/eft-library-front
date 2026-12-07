@@ -843,7 +843,10 @@ function PointIcon(
       opacity: ${markerOpacity};
       border-radius: 999px;
       background: linear-gradient(180deg, rgba(30,33,38,0.98), rgba(8,10,13,0.98));
-      box-shadow: inset 0 0 0 2px ${color}, inset 0 0 0 4px rgba(255,255,255,0.18);
+      box-shadow:
+        0 0 0 1px #8493a6,
+        inset 0 0 0 2px ${color},
+        inset 0 0 0 4px rgba(255,255,255,0.18);
       transition: transform 120ms ease, opacity 120ms ease;
       transform: ${isFocused ? "scale(1.12)" : "none"};
     `;
@@ -1274,63 +1277,59 @@ export function LiveMapCanvas({
     const layer = L.layerGroup().addTo(map);
     btrStaticLayerRef.current = layer;
 
-    const drawRoutes = () => {
-      layer.clearLayers();
-      const labeledStops = new Set<string>();
-      btrRoutes.forEach((route) => {
-        const positions = route.points.map((point) =>
-          L.latLng(getPointMarkerPosition(mapKey, { x: point.x, y: point.z }, coordinateInfo, rotation)));
-        const floorOpacity = isBtrFloorDimmed ? 0.18 : 1;
-        const routeOpacity = route.emphasized ? 0.9 : 0.38;
-        const opacity = routeOpacity * floorOpacity;
-        if (positions.length > 1) {
-          L.polyline(positions, { color: route.color, opacity, weight: route.emphasized ? 5 : 3 })
-            .bindTooltip(route.name, { sticky: true })
-            .addTo(layer);
+    // Anchor arrows at the default zoom so zooming never rebuilds the route layer.
+    const arrowReferenceZoom = coordinateInfo.default_zoom_level;
+    const labeledStops = new Set<string>();
+    btrRoutes.forEach((route) => {
+      const positions = route.points.map((point) =>
+        L.latLng(getPointMarkerPosition(mapKey, { x: point.x, y: point.z }, coordinateInfo, rotation)));
+      const floorOpacity = isBtrFloorDimmed ? 0.18 : 1;
+      const routeOpacity = route.emphasized ? 0.9 : 0.38;
+      const opacity = routeOpacity * floorOpacity;
+      if (positions.length > 1) {
+        L.polyline(positions, { color: route.color, opacity, weight: route.emphasized ? 5 : 3 })
+          .bindTooltip(route.name, { sticky: true })
+          .addTo(layer);
 
-          let distanceSinceArrow = 0;
-          const arrowGap = route.emphasized ? 90 : 130;
-          for (let index = 1; index < positions.length; index += 1) {
-            const from = map.latLngToContainerPoint(positions[index - 1]);
-            const to = map.latLngToContainerPoint(positions[index]);
-            const segmentLength = from.distanceTo(to);
-            distanceSinceArrow += segmentLength;
-            if (distanceSinceArrow < arrowGap || segmentLength < 1) continue;
-            const ratio = Math.max(0, 1 - (distanceSinceArrow - arrowGap) / segmentLength);
-            const arrowPoint = L.point(from.x + (to.x - from.x) * ratio, from.y + (to.y - from.y) * ratio);
-            const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
-            L.marker(map.containerPointToLatLng(arrowPoint), {
-              interactive: false,
-              icon: L.divIcon({ className: "live-map-btr-arrow", html: `<span style="--btr-color:${route.color};opacity:${(route.emphasized ? 1 : 0.48) * floorOpacity};transform:rotate(${angle}deg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h9V5l7 7-7 7v-5H4z" /></svg></span>`, iconAnchor: [12, 12], iconSize: [24, 24] }),
-            }).addTo(layer);
-            distanceSinceArrow = 0;
-          }
-        }
-        const spawn = positions[0];
-        if (spawn) {
-          L.marker(spawn, { opacity: floorOpacity, icon: L.divIcon({ className: "live-map-btr-spawn", html: `<span style="--btr-color:${route.color}">START</span>`, iconAnchor: [24, 12], iconSize: [48, 24] }) })
-            .bindTooltip(`${route.name} START`, { direction: "top" }).addTo(layer);
-        }
-        route.stops.forEach((stop) => {
-          const stopMarker = L.marker(getPointMarkerPosition(mapKey, { x: stop.x, y: stop.z }, coordinateInfo, rotation), {
-            opacity: floorOpacity,
-            icon: L.divIcon({ className: "live-map-btr-stop", html: `<span style="--btr-color:${route.color};opacity:${routeOpacity}">${stop.visitOrder}</span>`, iconAnchor: [12, 12], iconSize: [24, 24] }),
+        let distanceSinceArrow = 0;
+        const arrowGap = route.emphasized ? 90 : 130;
+        for (let index = 1; index < positions.length; index += 1) {
+          const from = map.project(positions[index - 1], arrowReferenceZoom);
+          const to = map.project(positions[index], arrowReferenceZoom);
+          const segmentLength = from.distanceTo(to);
+          distanceSinceArrow += segmentLength;
+          if (distanceSinceArrow < arrowGap || segmentLength < 1) continue;
+          const ratio = Math.max(0, 1 - (distanceSinceArrow - arrowGap) / segmentLength);
+          const arrowPoint = L.point(from.x + (to.x - from.x) * ratio, from.y + (to.y - from.y) * ratio);
+          const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+          L.marker(map.unproject(arrowPoint, arrowReferenceZoom), {
+            interactive: false,
+            icon: L.divIcon({ className: "live-map-btr-arrow", html: `<span style="--btr-color:${route.color};opacity:${(route.emphasized ? 1 : 0.48) * floorOpacity};transform:rotate(${angle}deg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h9V5l7 7-7 7v-5H4z" /></svg></span>`, iconAnchor: [12, 12], iconSize: [24, 24] }),
           }).addTo(layer);
-          const labelKey = `${stop.x.toFixed(2)}:${stop.z.toFixed(2)}:${stop.label}`;
-          if (!labeledStops.has(labelKey)) {
-            labeledStops.add(labelKey);
-            stopMarker.bindTooltip(stop.label, { className: "live-map-btr-stop-label", direction: "top", offset: [0, -11], opacity: floorOpacity, permanent: true });
-          } else {
-            stopMarker.bindTooltip(`${stop.visitOrder}. ${stop.label}`, { direction: "top" });
-          }
-        });
+          distanceSinceArrow = 0;
+        }
+      }
+      const spawn = positions[0];
+      if (spawn) {
+        L.marker(spawn, { opacity: floorOpacity, icon: L.divIcon({ className: "live-map-btr-spawn", html: `<span style="--btr-color:${route.color}">START</span>`, iconAnchor: [24, 12], iconSize: [48, 24] }) })
+          .bindTooltip(`${route.name} START`, { direction: "top" }).addTo(layer);
+      }
+      route.stops.forEach((stop) => {
+        const stopMarker = L.marker(getPointMarkerPosition(mapKey, { x: stop.x, y: stop.z }, coordinateInfo, rotation), {
+          opacity: floorOpacity,
+          icon: L.divIcon({ className: "live-map-btr-stop", html: `<span style="--btr-color:${route.color};opacity:${routeOpacity}">${stop.visitOrder}</span>`, iconAnchor: [12, 12], iconSize: [24, 24] }),
+        }).addTo(layer);
+        const labelKey = `${stop.x.toFixed(2)}:${stop.z.toFixed(2)}:${stop.label}`;
+        if (!labeledStops.has(labelKey)) {
+          labeledStops.add(labelKey);
+          stopMarker.bindTooltip(stop.label, { className: "live-map-btr-stop-label", direction: "top", offset: [0, -11], opacity: floorOpacity, permanent: true });
+        } else {
+          stopMarker.bindTooltip(`${stop.visitOrder}. ${stop.label}`, { direction: "top" });
+        }
       });
-    };
-    drawRoutes();
-    map.on("zoomend", drawRoutes);
+    });
 
     return () => {
-      map.off("zoomend", drawRoutes);
       layer.remove();
       if (btrStaticLayerRef.current === layer) btrStaticLayerRef.current = null;
     };
