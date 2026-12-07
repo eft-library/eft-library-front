@@ -171,6 +171,8 @@ export function groupStaticEntries(entries: StaticEntry[]): StaticCategoryGroup[
         "document_spawn",
         "locked_door",
         "locked_container",
+        "safe",
+        "hidden_stash",
         "stationary_weapon",
         "btr_stop",
         "boss_spawn",
