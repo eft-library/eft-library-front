@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
   title: "프레스티지",
-  description: "타르코프 프레스티지 레벨별 달성 조건, 보상과 아이템 이전 칸을 비교하세요.",
+  description: "조건을 채우고 캐릭터를 처음부터 다시 시작하면, 와이프 뒤에도 남는 보상을 받습니다. 프레스티지 1~6 레벨별 조건과 보상(PVP·PVE)을 한눈에 비교합니다.",
   path: "/prestige",
 });
 

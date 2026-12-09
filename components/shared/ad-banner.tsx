@@ -121,9 +121,11 @@ export function AdBanner({
 export function HorizontalAdBanner({
   className,
   placement = "top",
+  height = 90,
 }: {
   className?: string;
   placement?: "top" | "content";
+  height?: CSSProperties["height"];
 }) {
   const inContent = placement === "content";
   const placementSlot = inContent
@@ -143,7 +145,7 @@ export function HorizontalAdBanner({
       maxWidth={728}
       minHeight={0}
       className={`relative overflow-hidden px-0! ${inContent ? "my-8" : "my-0"} ${className ?? ""}`}
-      style={{ height: 90 }}
+      style={{ height }}
       lazy={inContent}
     />
   );

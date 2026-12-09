@@ -30,7 +30,10 @@ export interface PrestigeCondition {
   items: Item[];
 }
 
+export type PrestigeMode = "pvp" | "pve";
+
 export interface PrestigeLevel extends Named {
+  game_mode?: PrestigeMode;
   id: string;
   prestige_level: number;
   icon_link: string | null;
