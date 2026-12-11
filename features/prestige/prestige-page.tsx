@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import type { Locale } from "@/i18n/config";
 import type { PrestigeCondition, PrestigeLevel, PrestigeMode } from "./api";
-import { prestigeReference, pveLevelIds, tarCoinImage } from "./reference-data";
+import { achievementNames, pveLevelIds } from "./pending-api-data";
 
 const copy = {
   ko: {
@@ -17,7 +17,7 @@ const copy = {
     detail: "조건과 보상", conditions: "달성 조건", rewards: "보상", other: "그 밖의 보상",
     compare: "한눈에 비교", how: "프레스티지 하는 방법", empty: "프레스티지 정보를 불러올 수 없어요.",
     pve: "PvE 조건과 보상 데이터가 아직 제공되지 않아요.",
-    tasks: "작전 과제", taskReward: "일일 +1 · 주간 +1", rewardNote: { pvp: "PVP에서 받은 보상은 PVE에서도 쓸 수 있습니다.", pve: "일부 보상은 PVP에서도 쓸 수 있습니다." },
+    tasks: "작전 과제", daily: "일일", weekly: "주간", rewardNote: { pvp: "PVP에서 받은 보상은 PVE에서도 쓸 수 있습니다.", pve: "일부 보상은 PVP에서도 쓸 수 있습니다." },
     steps: ["PMC 레벨, 퀘스트, 스토리 챕터, 스킬, 은신처, 루블 조건을 모두 채웁니다.", "이전 칸에 다음 캐릭터로 가져갈 아이템을 넣습니다. 레벨이 오를수록 칸이 늘어납니다.", "캐릭터가 초기화되면 스킬·숙련도 일부와 옮긴 아이템을 갖고 다시 시작합니다.", "인식표, 완장, 업적, 아이콘 등 해당 레벨의 영구 보상을 받습니다."],
     rows: ["PMC 레벨", "루블", "퀘스트", "스토리 챕터", "스킬 조건", "은신처", "스킬·무기 숙련도 유지", "아이템 이전 칸"],
   },
@@ -28,7 +28,7 @@ const copy = {
     detail: "Requirements and rewards", conditions: "Requirements", rewards: "Rewards", other: "Other rewards",
     compare: "Compare all levels", how: "How to prestige", empty: "Prestige information could not be loaded.",
     pve: "PvE requirements and rewards are not available yet.",
-    tasks: "Operational tasks", taskReward: "Daily +1 · Weekly +1", rewardNote: { pvp: "Rewards earned in PVP can also be used in PVE.", pve: "Some rewards can also be used in PVP." },
+    tasks: "Operational tasks", daily: "Daily", weekly: "Weekly", rewardNote: { pvp: "Rewards earned in PVP can also be used in PVE.", pve: "Some rewards can also be used in PVP." },
     steps: ["Meet the PMC level, quest, story, skill, hideout and Rouble requirements.", "Place the items you want to keep in the transfer window. It grows with each prestige level.", "Restart your character with the items you transferred and a share of your skills and mastery.", "Collect the permanent rewards for your level, such as dogtags, armbands, achievements and icons."],
     rows: ["PMC level", "Roubles", "Quests", "Story chapters", "Skills", "Hideout", "Skills and mastery kept", "Item transfer window"],
   },
@@ -39,7 +39,7 @@ const copy = {
     detail: "条件と報酬", conditions: "達成条件", rewards: "報酬", other: "その他の報酬",
     compare: "一覧で比較", how: "プレステージの手順", empty: "プレステージ情報を読み込めませんでした。",
     pve: "PvEの条件と報酬はまだ取得できません。",
-    tasks: "作戦タスク", taskReward: "デイリー +1 · ウィークリー +1", rewardNote: { pvp: "PVPで獲得した報酬はPVEでも使用できます。", pve: "一部の報酬はPVPでも使用できます。" },
+    tasks: "作戦タスク", daily: "デイリー", weekly: "ウィークリー", rewardNote: { pvp: "PVPで獲得した報酬はPVEでも使用できます。", pve: "一部の報酬はPVPでも使用できます。" },
     steps: ["PMCレベル、クエスト、ストーリー、スキル、隠れ家、ルーブルの条件を満たします。", "引き継ぐアイテムを転送枠に入れます。枠はレベルが上がると増えます。", "キャラクターをリセットすると、一部のスキル・熟練度と転送したアイテムを引き継いで再スタートします。", "ドッグタグ、腕章、実績、アイコンなど、レベルに応じた永続報酬を受け取ります。"],
     rows: ["PMCレベル", "ルーブル", "クエスト", "ストーリーチャプター", "スキル", "隠れ家", "スキル・武器熟練度維持", "アイテム転送枠"],
   },
@@ -101,42 +101,22 @@ function lines(values: ReactNode[]) {
   return values.length ? values.map((value, index) => <span className="block" key={index}>{value}</span>) : null;
 }
 
-function coinReward(level: PrestigeLevel) {
-  const item = level.rewards.items.find(({ item }) => item?.normalized_name?.replaceAll("-", "") === "tarcoin");
-  const quantity = item?.quantity ?? prestigeReference[level.prestige_level - 1]?.coins;
-  return { quantity, image: item?.item?.image ?? tarCoinImage };
-}
-
-function compareValue(level: PrestigeLevel, index: number, locale: Locale, mode: PrestigeMode): ReactNode {
-  const number = level.prestige_level;
-  const format = new Intl.NumberFormat(locale);
+function compareValue(level: PrestigeLevel, index: number, locale: Locale): ReactNode {
   if (index === 0) return level.conditions.find((condition) => condition.type === "playerLevel")?.player_level;
   if (index === 1) {
     const count = level.conditions.find((condition) => condition.items.some((item) => item.normalized_name === "roubles"))?.count;
-    return count == null ? null : `${format.format(count)} ₽`;
+    return count == null ? null : `${new Intl.NumberFormat(locale).format(count)} ₽`;
   }
   if (index === 6) return retention(level, locale);
   if (index === 7) {
     const grid = transferGrid(level);
     return grid ? `${grid.width}×${grid.height}` : null;
   }
-  if (index === 8) return coinReward(level).quantity;
+  if (index === 8) return level.rewards.items.find(({ item }) => item?.normalized_name === "tarcoin")?.quantity;
   const conditions = level.conditions.filter((condition) => condition.type === conditionGroups[index - 2]);
   const values = conditions.map((condition) => conditionContent(condition, locale));
-  if (index === 2 && number <= 6 && (mode === "pvp" || number > 1)) {
-    const slug = number === 1 ? "new-beginning" : `new-beginning-${number}`;
-    if (!conditions.some(({ task }) => task?.normalized_name === slug)) {
-      values.unshift(<Link className={linkClass} href={`/quest/detail/${slug}`}>New Beginning</Link>);
-    }
-    if (number >= 5 && !conditions.some(({ task }) => task?.normalized_name === "collector")) {
-      values.push(<Link className={linkClass} href="/quest/detail/collector">Collector</Link>);
-    }
-  }
-  if (index === 3) {
-    const reference = prestigeReference[number - 1];
-    const ticket = level.conditions.find((condition) => condition.items.some((item) => item.id === ticketId));
-    if (!conditions.length && reference) values.push(...reference.story);
-    if (ticket || (reference && "ticket" in reference && !conditions.length)) values.push(copy[locale].ticket);
+  if (index === 3 && level.conditions.some((condition) => condition.items.some((item) => item.id === ticketId))) {
+    values.push(copy[locale].ticket);
   }
   return lines(values);
 }
@@ -299,7 +279,7 @@ export function PrestigePage({ levels, locale }: { levels: PrestigeLevel[] | nul
                 {rows.slice(0, 6).map((label, index) => (
                   <div key={label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-2">
                     <dt className={muted}>{label}</dt>
-                    <dd className="space-y-1 tabular-nums">{compareValue(level, index, locale, mode) ?? <span className={muted}>{t.none}</span>}</dd>
+                    <dd className="space-y-1 tabular-nums">{compareValue(level, index, locale) ?? <span className={muted}>{t.none}</span>}</dd>
                   </div>
                 ))}
                 {level.conditions.filter((row) => row.type !== "playerLevel" && !conditionGroups.some((group) => group === row.type) && !row.items.some((item) => item.normalized_name === "roubles" || item.id === ticketId)).map((row) => (
@@ -335,7 +315,7 @@ export function PrestigePage({ levels, locale }: { levels: PrestigeLevel[] | nul
                     <th scope="row" className={`sticky left-0 z-10 w-24 border-t border-line bg-surface px-2 py-2 align-top font-medium ${muted}`}>{label}</th>
                     {ordered.map((entry) => (
                       <td key={entry.id} className={`space-y-1 whitespace-nowrap border-t border-line px-2 py-2 align-top tabular-nums ${index < 2 || index > 5 ? "font-semibold" : "font-medium"} ${entry === level ? "bg-amber-500/10" : ""}`}>
-                        {compareValue(entry, index, locale, mode) ?? <span className={muted}>—</span>}
+                        {compareValue(entry, index, locale) ?? <span className={muted}>—</span>}
                       </td>
                     ))}
                   </tr>
@@ -361,28 +341,59 @@ function Emblem({ level, size }: { level: PrestigeLevel; size: number }) {
   return image ? <Image src={image} alt="" width={size} height={size} className="aspect-square max-w-full object-contain" /> : <Award aria-hidden="true" size={size} />;
 }
 
+// Known stale labels returned by V3 and their replacements from the work order.
+const customizationCorrections: Record<string, Partial<Record<Locale, readonly [string, string]>>> = {
+  Body: { en: ["", "Top"] },
+  Head: { ko: ["캐릭터 외모", "캐릭터 외형"] },
+  Voice: { ko: ["캐릭터 목소리", "캐릭터 음성"] },
+  Stub: {
+    ko: ["Prestige icon", "프로필 아이콘"],
+    en: ["Prestige icon", "Profile icon"],
+    ja: ["プレステージアイコン", "プロフィールアイコン"],
+  },
+  Floor: { ko: ["Floor", "은신처 바닥"], en: ["Floor", "Hideout floor"] },
+  Wall: { ko: ["Walls", "은신처 벽"], en: ["Walls", "Hideout walls"] },
+  Ceiling: { ko: ["Ceiling", "은신처 천장"], en: ["Ceiling", "Hideout ceiling"] },
+  ShootingRangeMark: { ko: ["Targets", "사격장 표적"], en: ["Targets", "Shooting range target"] },
+  MannequinPose: { ko: ["마네킹 자세", "마네킹 포즈"] },
+  Gestures: { ko: ["제스쳐", "제스처"] },
+  EnvironmentUI: { ko: ["메인 메뉴 바탕화면", "메인 메뉴 배경"] },
+};
+
+function customizationLabel(item: PrestigeLevel["rewards"]["customizations"][number], locale: Locale) {
+  const label = item[`customization_type_name_${locale}`]?.trim();
+  const correction = customizationCorrections[item.customization_type ?? ""]?.[locale];
+  if (correction && (!label || label === correction[0] || label === item.customization_type)) return correction[1];
+  return label || item.customization_type_name_en || copy[locale].item;
+}
+
 function PrestigeRewards({ level, locale, mode }: { level: PrestigeLevel; locale: Locale; mode: PrestigeMode }) {
   const t = copy[locale];
   const grid = transferGrid(level);
-  const coins = coinReward(level);
-  const items = level.rewards.items.flatMap(({ item, quantity }) => item && item.normalized_name?.replaceAll("-", "") !== "tarcoin" ? [{
-    id: item.id, image: item.image, label: name(item, locale) + (quantity > 1 ? ` ×${quantity}` : ""), kind: t.item,
+  const items = level.rewards.items.flatMap(({ item, quantity }) => item ? [{
+    id: item.id, image: item.image, label: name(item, locale) + (quantity > 1 ? ` ×${quantity}` : ""), kind: item.normalized_name === "tarcoin" ? t.coins : t.item,
   }] : []);
   const customizations = level.rewards.customizations.map((item) => ({
     id: item.id,
     image: item.image_link ?? item.items.find((related) => related.image)?.image ?? null,
     label: name(item, locale),
-    kind: item.customization_type === "DogTags" ? "BEAR · USEC" : item.customization_type ?? "",
+    kind: customizationLabel(item, locale),
+    note: item.customization_type === "DogTags" ? "BEAR · USEC" : null,
   }));
-  const rewards = [...items, ...customizations];
-  if (mode === "pve" && coins.quantity != null) {
-    rewards.push({ id: "tarcoin", image: coins.image, label: `${t.coins} ×${coins.quantity}`, kind: t.coins });
-  }
-  if (level.prestige_level === 2) {
-    rewards.push({ id: "operational-tasks", image: null, label: t.taskReward, kind: t.tasks });
+  const rewards = [...items.map((item) => ({ ...item, note: null })), ...customizations];
+  const hasTaskFields = level.extra_daily_tasks !== undefined || level.extra_weekly_tasks !== undefined;
+  const legacyTaskBonus = !hasTaskFields && level.prestige_level === 2 ? 1 : 0;
+  const daily = level.extra_daily_tasks ?? legacyTaskBonus;
+  const weekly = level.extra_weekly_tasks ?? legacyTaskBonus;
+  const taskBonus = [
+    daily > 0 ? `${t.daily} +${daily}` : null,
+    weekly > 0 ? `${t.weekly} +${weekly}` : null,
+  ].filter(Boolean).join(" · ");
+  if (taskBonus) {
+    rewards.push({ id: "operational-tasks", image: null, label: taskBonus, kind: t.tasks, note: null });
   }
   const charisma = level.rewards.skills.find((skill) => skill.skill_name === "Charisma");
-  const achievement = prestigeReference[level.prestige_level - 1]?.achievement;
+  const achievement = level[`achievement_${locale}`] || level.achievement_en || level.achievement_ko || level.achievement_ja || achievementNames[level.prestige_level - 1];
   return <section className={panel}>
     <h3 className="font-bold">{t.rewards}</h3>
     <p className={`mb-3 text-xs ${muted}`}>{t.rewardNote[mode]}</p>
@@ -400,7 +411,7 @@ function PrestigeRewards({ level, locale, mode }: { level: PrestigeLevel; locale
       {rewards.map((reward) => reward.image && <article key={reward.id} className="rounded-lg border border-line p-2">
         <RewardImage src={reward.image} />
         <p className="mt-2 break-words text-xs font-semibold">{reward.label}</p>
-        {reward.kind && <p className="text-xs text-gray-600 dark:text-gray-400">{reward.kind}</p>}
+        {reward.kind && <p className="text-xs text-gray-600 dark:text-gray-400">{reward.kind}{reward.note && ` · ${reward.note}`}</p>}
       </article>)}
     </div>
     {rewards.some((reward) => !reward.image) && <div className="mt-4">

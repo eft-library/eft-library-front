@@ -33,7 +33,13 @@ export interface PrestigeCondition {
 export type PrestigeMode = "pvp" | "pve";
 
 export interface PrestigeLevel extends Named {
+  // Fields in the pending V3 update. See backend-request.md.
   game_mode?: PrestigeMode;
+  achievement_ko?: string | null;
+  achievement_en?: string | null;
+  achievement_ja?: string | null;
+  extra_daily_tasks?: number | null;
+  extra_weekly_tasks?: number | null;
   id: string;
   prestige_level: number;
   icon_link: string | null;
@@ -46,6 +52,9 @@ export interface PrestigeLevel extends Named {
       id: string;
       image_link: string | null;
       customization_type: string | null;
+      customization_type_name_ko: string | null;
+      customization_type_name_en: string | null;
+      customization_type_name_ja: string | null;
       items: Item[];
     })[];
   };

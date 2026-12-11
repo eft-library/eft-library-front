@@ -4,7 +4,7 @@ import { useTransientNotice } from "@/hooks/use-transient-notice";
 
 import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -28,6 +28,8 @@ import {
   Check,
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ExternalLink,
   Eye,
@@ -49,14 +51,15 @@ import {
 } from "@/lib/quest/quest-completion";
 import { cn } from "@/lib/utils/class-name";
 import { getLocalizedName } from "@/lib/utils/localized-text";
-import type { ProgressItemResponse, ProgressTrackedItem } from "@/types/api/progress";
+import type { ProgressItemResponse } from "@/types/api/progress";
 import type {
   RoadmapEdge,
   RoadmapQuestNode,
   RoadmapResponse,
   RoadmapTraderNode,
 } from "@/types/api/roadmap";
-import type { QuestAffinityType } from "@/types/api/quest";
+import { filterChecklistSelection, rebirthLevels, type RebirthLevel, type RebirthObjective } from "../checklist";
+import type { QuestAffinityType, QuestDetailItem } from "@/types/api/quest";
 
 type RoadmapNodeKind = "traderNode" | "questNode";
 
@@ -126,7 +129,7 @@ const roadmapCopy = {
     inputWord: "검색어를 입력해주세요.",
     itemProgressTitle: "아이템 체크리스트",
     itemProgressKappa: "수집가 (Collector)",
-    itemProgressRebirth: "환생 (New Beginning)",
+    itemProgressRebirth: "환생",
     reset: "초기화",
     complete: "완료",
   },
@@ -196,7 +199,7 @@ const roadmapCopy = {
     inputWord: "検索語を入力してください。",
     itemProgressTitle: "アイテムチェックリスト",
     itemProgressKappa: "Collector",
-    itemProgressRebirth: "New Beginning",
+    itemProgressRebirth: "転生",
     reset: "リセット",
     complete: "完了",
   },
@@ -369,13 +372,15 @@ function getStats(nodes: RoadmapFlowNode[], completed: string[], traderIds: Set<
 export function RoadmapPage({
   roadmap,
   locale,
+  rebirth,
 }: {
   roadmap: RoadmapResponse;
   locale: Locale;
+  rebirth: RebirthObjective[][];
 }) {
   return (
     <ReactFlowProvider>
-      <RoadmapCanvas roadmap={roadmap} locale={locale} />
+      <RoadmapCanvas roadmap={roadmap} locale={locale} rebirth={rebirth} />
     </ReactFlowProvider>
   );
 }
@@ -383,9 +388,11 @@ export function RoadmapPage({
 function RoadmapCanvas({
   roadmap,
   locale,
+  rebirth,
 }: {
   roadmap: RoadmapResponse;
   locale: Locale;
+  rebirth: RebirthObjective[][];
 }) {
   const copy = roadmapCopy[locale];
   const { data: session } = useSession();
@@ -399,6 +406,8 @@ function RoadmapCanvas({
   const [searchIndex, setSearchIndex] = useState(0);
   const { notice, showNotice } = useTransientNotice();
   const [progressData, setProgressData] = useState<ProgressItemResponse | null>(null);
+  const [progressOwner, setProgressOwner] = useState<string | undefined>();
+  const [isSavingItems, setIsSavingItems] = useState(false);
   const [selectedKappaItems, setSelectedKappaItems] = useState<string[]>([]);
   const [selectedRebirthItems, setSelectedRebirthItems] = useState<string[]>([]);
   const completedRef = useRef<Set<string>>(new Set());
@@ -460,8 +469,9 @@ function RoadmapCanvas({
         }
 
         setProgressData(data);
-        setSelectedKappaItems(data.userKappaList);
-        setSelectedRebirthItems(data.userRebirthList);
+        setProgressOwner(accessToken);
+        setSelectedKappaItems(filterChecklistSelection(data.userKappaList, data.allKappaItemList));
+        setSelectedRebirthItems(filterChecklistSelection(data.userRebirthList, data.allRebirthList));
       })
       .catch(() => {
         if (!cancelled) {
@@ -580,20 +590,24 @@ function RoadmapCanvas({
       return;
     }
 
+    if (!progressData || progressOwner !== accessToken || isSavingItems) return;
+    setIsSavingItems(true);
     try {
       const savedProgress = await saveProgressItems(
         {
-          userKappa: selectedKappaItems,
-          userRebirth: selectedRebirthItems,
+          userKappa: filterChecklistSelection(selectedKappaItems, progressData.allKappaItemList),
+          userRebirth: filterChecklistSelection(selectedRebirthItems, progressData.allRebirthList),
         },
         accessToken,
       );
       setProgressData(savedProgress);
-      setSelectedKappaItems(savedProgress.userKappaList);
-      setSelectedRebirthItems(savedProgress.userRebirthList);
+      setSelectedKappaItems(filterChecklistSelection(savedProgress.userKappaList, savedProgress.allKappaItemList));
+      setSelectedRebirthItems(filterChecklistSelection(savedProgress.userRebirthList, savedProgress.allRebirthList));
       showNotice(copy.saved);
     } catch {
       showNotice(copy.progressLoginRequired);
+    } finally {
+      setIsSavingItems(false);
     }
   }
 
@@ -743,9 +757,11 @@ function RoadmapCanvas({
         <ProgressTrackerPanel
           copy={copy}
           locale={locale}
-          progress={progressData}
-          selectedKappaItems={selectedKappaItems}
-          selectedRebirthItems={selectedRebirthItems}
+          progress={progressOwner === accessToken ? progressData : null}
+          rebirth={rebirth}
+          isSaving={isSavingItems}
+          selectedKappaItems={progressOwner === accessToken ? selectedKappaItems : []}
+          selectedRebirthItems={progressOwner === accessToken ? selectedRebirthItems : []}
           onReset={(type) => {
             if (type === "Kappa") {
               setSelectedKappaItems([]);
@@ -1006,176 +1022,238 @@ function ActionButton({
   );
 }
 
-type ProgressTab = "Kappa" | "Rebirth";
+type ServerProgressTab = "Kappa" | "Rebirth";
+type ChecklistTab = "Kappa" | RebirthLevel;
+const checklistTabs = ["Kappa", ...rebirthLevels] as const;
+const checklistStorageKey = "roadmap-rebirth-checklist-v1";
+const checklistFocus = "focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-[-2px]";
+const checklistButton = "inline-flex shrink-0 items-center justify-center rounded-lg border border-line p-2 text-sm font-semibold hover:bg-surface-elevated disabled:opacity-40";
+const checklistCopy = {
+  ko: { local: "환생 2~6 진행은 이 브라우저에 저장돼요.", saved: "이 브라우저에 저장했어요.", failed: "이 브라우저에 저장할 수 없어요.", empty: "체크리스트를 불러올 수 없어요.", fir: "인레이드 필요", any: "분류마다 인정 피규어 중 필요한 수량만 모으면 돼요.", prev: "이전 탭", next: "다음 탭" },
+  en: { local: "New Beginning 2–6 progress is saved in this browser.", saved: "Saved in this browser.", failed: "Could not save in this browser.", empty: "The checklist could not be loaded.", fir: "Found in raid required", any: "Collect the required quantity from the accepted figurines in each category.", prev: "Previous tabs", next: "Next tabs" },
+  ja: { local: "転生2〜6の進捗はこのブラウザーに保存されます。", saved: "このブラウザーに保存しました。", failed: "このブラウザーに保存できませんでした。", empty: "チェックリストを読み込めませんでした。", fir: "レイド内入手が必要", any: "分類ごとに対象のフィギュアを必要な数だけ集めます。", prev: "前のタブ", next: "次のタブ" },
+} as const;
 
 function ProgressTrackerPanel({
-  copy,
-  locale,
-  progress,
-  selectedKappaItems,
-  selectedRebirthItems,
-  onReset,
-  onSave,
-  onToggleItem,
+  copy, locale, progress, rebirth, isSaving, selectedKappaItems, selectedRebirthItems, onReset, onSave, onToggleItem,
 }: {
   copy: (typeof roadmapCopy)[Locale];
   locale: Locale;
   progress: ProgressItemResponse | null;
+  rebirth: RebirthObjective[][];
+  isSaving: boolean;
   selectedKappaItems: string[];
   selectedRebirthItems: string[];
-  onReset: (type: ProgressTab) => void;
+  onReset: (type: ServerProgressTab) => void;
   onSave: () => void;
-  onToggleItem: (type: ProgressTab, itemId: string) => void;
+  onToggleItem: (type: ServerProgressTab, itemId: string) => void;
 }) {
+  const text = checklistCopy[locale];
   const [isExpanded, setIsExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProgressTab>("Kappa");
-  const currentItems =
-    activeTab === "Kappa"
-      ? progress?.allKappaItemList ?? []
-      : progress?.allRebirthList ?? [];
-  const currentSelected =
-    activeTab === "Kappa" ? selectedKappaItems : selectedRebirthItems;
-  const currentTitle =
-    activeTab === "Kappa" ? copy.itemProgressKappa : copy.itemProgressRebirth;
-  const currentIcon =
-    activeTab === "Kappa"
+  const [activeTab, setActiveTab] = useState<ChecklistTab>("Kappa");
+  const [localDraft, setLocalDraft] = useState<Record<number, string[]>>({});
+  const [localNotice, setLocalNotice] = useState("");
+  const [overflow, setOverflow] = useState({ left: false, right: false });
+  const tabStrip = useRef<HTMLDivElement>(null);
+  const tabButtons = useRef(new Map<ChecklistTab, HTMLButtonElement>());
+  const serverTab = activeTab === "Kappa" ? "Kappa" : activeTab === 1 ? "Rebirth" : null;
+  const objectives = activeTab === "Kappa" ? [] : rebirth[activeTab - 1];
+  const grouped = activeTab !== "Kappa" && activeTab <= 4;
+  const draft = activeTab === "Kappa" ? selectedKappaItems : activeTab === 1 ? selectedRebirthItems : localDraft[activeTab] ?? [];
+  const items = activeTab === "Kappa" ? (progress?.allKappaItemList ?? []).map(({ item }) => item) : objectives.flatMap((goal) => goal.items);
+  const blocked = !!serverTab && (!progress || isSaving);
+
+  useEffect(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(checklistStorageKey) ?? "{}");
+      if (!stored || typeof stored !== "object") return;
+      setLocalDraft(Object.fromEntries(Object.entries(stored).flatMap(([level, values]) =>
+        /^[2-6]$/.test(level) && Array.isArray(values)
+          ? [[level, values.filter((value): value is string => typeof value === "string")]]
+          : [],
+      )));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const strip = tabStrip.current;
+    if (!strip) return;
+    const update = () => setOverflow({
+      left: strip.scrollLeft > 1,
+      right: strip.scrollLeft + strip.clientWidth + 1 < strip.scrollWidth,
+    });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(strip);
+    strip.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      strip.removeEventListener("scroll", update);
+    };
+  }, [isExpanded]);
+
+  function getTabTitle(tab: ChecklistTab) {
+    return tab === "Kappa" ? copy.itemProgressKappa : `${copy.itemProgressRebirth} ${tab}`;
+  }
+
+  function getTabIcon(tab: ChecklistTab) {
+    return tab === "Kappa"
       ? "https://assets.tarkov.dev/5c093ca986f7740a1867ab12-8x.webp"
-      : "https://assets.tarkov.dev/prestige-1-image.webp";
-  const currentCompleteRate =
-    currentItems.length > 0 ? (currentSelected.length / currentItems.length) * 100 : 0;
+      : `https://assets.tarkov.dev/prestige-${tab}-image.webp`;
+  }
+
+  function goalCount(goal: RebirthObjective, tab: RebirthLevel, selected: string[]) {
+    const count = tab === 1
+      ? filterChecklistSelection(selected, goal.items).length
+      : selected.filter((id) => id === goal.id).length;
+    return Math.min(goal.quantity, count);
+  }
+
+  function progressFor(tab: ChecklistTab) {
+    if (tab === "Kappa") {
+      const available = progress?.allKappaItemList ?? [];
+      return { done: filterChecklistSelection(selectedKappaItems, available).length, total: available.length };
+    }
+    const goals = rebirth[tab - 1];
+    const selected = tab === 1 ? selectedRebirthItems : localDraft[tab] ?? [];
+    if (tab <= 4) return { done: goals.filter((goal) => goalCount(goal, tab, selected) >= goal.quantity).length, total: goals.length };
+    const available = goals.flatMap((goal) => goal.items);
+    return { done: filterChecklistSelection(selected, available).length, total: available.length };
+  }
+
+  function selectTab(tab: ChecklistTab, focus = false) {
+    setActiveTab(tab);
+    setLocalNotice("");
+    const button = tabButtons.current.get(tab);
+    if (focus) button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = checklistTabs.length - 1;
+    const next = { ArrowLeft: (index + last) % checklistTabs.length, ArrowRight: (index + 1) % checklistTabs.length, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(checklistTabs[next], true);
+  }
+
+  function updateLocal(update: (current: string[]) => string[]) {
+    if (typeof activeTab !== "number" || activeTab === 1) return;
+    setLocalNotice("");
+    setLocalDraft((current) => ({ ...current, [activeTab]: update(current[activeTab] ?? []) }));
+  }
+
+  function saveActive() {
+    if (serverTab) {
+      onSave();
+      return;
+    }
+    if (typeof activeTab !== "number") return;
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(checklistStorageKey) ?? "{}");
+      const valid = grouped
+        ? objectives.flatMap((goal) => Array<string>(goalCount(goal, activeTab, draft)).fill(goal.id))
+        : filterChecklistSelection(draft, items);
+      localStorage.setItem(checklistStorageKey, JSON.stringify({ ...(saved && typeof saved === "object" ? saved : {}), [activeTab]: valid }));
+      setLocalNotice(text.saved);
+    } catch {
+      setLocalNotice(text.failed);
+    }
+  }
+
+  function toggleItem(id: string) {
+    if (serverTab) onToggleItem(serverTab, id);
+    else updateLocal((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  const { done, total } = progressFor(activeTab);
+  const rate = total ? Math.round(done / total * 100) : 0;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
+    <section className="overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          type="button"
-          onClick={() => setIsExpanded((current) => !current)}
-          className="flex min-w-0 flex-1 items-center gap-4 text-left"
-        >
-          <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-2 dark:border-[#2a3038] dark:bg-[#20242b]">
-            <Image
-              src={currentIcon}
-              alt={currentTitle}
-              width={48}
-              height={48}
-              className="h-full w-full object-contain"
-            />
+        <button type="button" aria-expanded={isExpanded} aria-controls="roadmap-checklist" onClick={() => setIsExpanded(!isExpanded)} className={`flex min-w-0 flex-1 items-center gap-4 rounded-lg text-left ${checklistFocus}`}>
+          <Image src={getTabIcon(activeTab)} alt="" width={56} height={56} className="rounded-lg border border-line bg-surface-elevated object-contain p-1" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-orange-700 dark:text-orange-300">{copy.itemProgressTitle}</span>
+            <span className="block text-xl font-black">{getTabTitle(activeTab)}</span>
           </span>
-          <span className="min-w-0">
-            <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-orange-500">
-              {copy.itemProgressTitle}
-            </span>
-            <span className="mt-1 block truncate text-xl font-black">
-              {currentTitle}
-            </span>
-          </span>
+          {isExpanded ? <ChevronUp aria-hidden="true" size={18} /> : <ChevronDown aria-hidden="true" size={18} />}
         </button>
-
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-gray-50 px-3 py-2 text-sm font-black text-gray-700 dark:bg-[#20242b] dark:text-gray-200">
-            {currentSelected.length}/{currentItems.length}
-          </span>
-          <ActionButton
-            icon={<RotateCcw className="h-4 w-4" />}
-            label={copy.reset}
-            onClick={() => onReset(activeTab)}
-          />
-          <ActionButton
-            icon={<Save className="h-4 w-4" />}
-            label={copy.save}
-            onClick={onSave}
-          />
-          <button
-            type="button"
-            onClick={() => setIsExpanded((current) => !current)}
-            aria-label={isExpanded ? "Collapse item checklist" : "Expand item checklist"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:border-orange-300 hover:text-orange-500 dark:border-[#2a3038] dark:bg-[#20242b] dark:text-gray-300 dark:hover:border-orange-500 dark:hover:text-orange-300"
-          >
-            {isExpanded ? (
-              <ChevronUp className="h-5 w-5" />
+          <button type="button" disabled={blocked || !total} className={`${checklistButton} ${checklistFocus} gap-2`} onClick={() => serverTab ? onReset(serverTab) : updateLocal(() => [])}><RotateCcw aria-hidden="true" size={16} />{copy.reset}</button>
+          <button type="button" disabled={blocked || !total} className={`${checklistButton} ${checklistFocus} gap-2`} onClick={saveActive}><Save aria-hidden="true" size={16} />{copy.save}</button>
+        </div>
+      </div>
+      <div className="border-t border-line px-5 py-4">
+        <div className="mb-2 flex justify-between text-sm font-semibold"><span>{copy.complete}</span><span className="tabular-nums">{done}/{total} · {rate}%</span></div>
+        <div role="progressbar" aria-label={copy.complete} aria-valuenow={rate} className="h-2 overflow-hidden rounded-full bg-surface-elevated">
+          <div className="h-full rounded-full bg-orange-500 transition-[width] motion-reduce:transition-none" style={{ width: `${rate}%` }} />
+        </div>
+      </div>
+      <div id="roadmap-checklist" hidden={!isExpanded} className="border-t border-line">
+        {isExpanded && <>
+          <div className="flex items-center gap-1 px-3 pt-4 sm:px-5">
+            {overflow.left && <button type="button" aria-label={text.prev} className={`${checklistButton} ${checklistFocus}`} onClick={() => tabStrip.current?.scrollBy({ left: -150 })}><ChevronLeft size={16} /></button>}
+            <div ref={tabStrip} role="tablist" aria-label={copy.itemProgressTitle} className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
+              {checklistTabs.map((tab, index) => {
+                const tally = progressFor(tab);
+                return <button key={tab} ref={(button) => { if (button) tabButtons.current.set(tab, button); else tabButtons.current.delete(tab); }} id={`roadmap-checklist-tab-${tab}`} type="button" role="tab" aria-selected={tab === activeTab} aria-controls="roadmap-checklist-panel" tabIndex={tab === activeTab ? 0 : -1} onClick={() => selectTab(tab)} onKeyDown={(event) => onTabKey(event, index)} className={cn(
+                  `${checklistFocus} inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-bold`,
+                  tab === activeTab ? "border-orange-400 bg-orange-50 text-orange-800 dark:border-orange-500/60 dark:bg-orange-500/10 dark:text-orange-300" : "border-line hover:bg-surface-elevated",
+                )}>
+                  <Image src={getTabIcon(tab)} alt="" width={24} height={24} className="size-6 object-contain" />
+                  {getTabTitle(tab)} <span className="text-xs font-medium tabular-nums">{tally.done}/{tally.total}</span>
+                </button>;
+              })}
+            </div>
+            {overflow.right && <button type="button" aria-label={text.next} className={`${checklistButton} ${checklistFocus}`} onClick={() => tabStrip.current?.scrollBy({ left: 150 })}><ChevronRight size={16} /></button>}
+          </div>
+          <div id="roadmap-checklist-panel" role="tabpanel" aria-labelledby={`roadmap-checklist-tab-${activeTab}`} tabIndex={0} className={`space-y-3 p-5 ${checklistFocus}`}>
+            <div className="space-y-1 text-sm text-gray-600 dark:text-gray-300">
+              {!serverTab && <p>{text.local}</p>}
+              {objectives.some((goal) => goal.foundInRaid) && <p>{text.fir}</p>}
+              {grouped && <p>{text.any}</p>}
+              {localNotice && <p role="status">{localNotice}</p>}
+            </div>
+            {!total ? <p role="status" className="text-sm">{text.empty}</p> : grouped && typeof activeTab === "number" ? (
+              <ul className="space-y-3">
+                {objectives.map((goal) => {
+                  const count = goalCount(goal, activeTab, draft);
+                  const label = goal.label[locale] || goal.label.en;
+                  return <li key={goal.id} className="rounded-lg border border-line bg-surface-elevated p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold">{label}</h3>
+                      <div className="flex items-center gap-2 tabular-nums">
+                        {activeTab !== 1 && <button aria-label={`${label} −1`} type="button" disabled={!count} onClick={() => updateLocal((current) => {
+                          const index = current.indexOf(goal.id);
+                          return current.filter((_, itemIndex) => itemIndex !== index);
+                        })} className={`${checklistButton} ${checklistFocus} size-8`}>−</button>}
+                        <span className="text-sm font-semibold">{count}/{goal.quantity}</span>
+                        {activeTab !== 1 && <button aria-label={`${label} +1`} type="button" disabled={count >= goal.quantity} onClick={() => updateLocal((current) => goalCount(goal, activeTab, current) < goal.quantity ? [...current, goal.id] : current)} className={`${checklistButton} ${checklistFocus} size-8`}>+</button>}
+                      </div>
+                    </div>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {goal.items.map((item) => {
+                        const label = getLocalizedName(item, locale);
+                        const image = item.image ? <Image src={item.image} alt="" width={32} height={32} className="size-8 object-contain" /> : <span aria-hidden="true" className="text-xs">—</span>;
+                        return <li key={item.id} title={label} className="grid size-10 place-items-center rounded-md border border-line bg-surface">
+                          {activeTab === 1 ? <button type="button" aria-label={label} aria-pressed={draft.includes(item.id)} disabled={blocked} onClick={() => toggleItem(item.id)} className={cn(`${checklistFocus} grid size-full place-items-center rounded-md hover:bg-orange-500/10 disabled:opacity-60`, draft.includes(item.id) && "bg-orange-500/20 ring-1 ring-orange-500")}>{image}</button> : <span role="img" aria-label={label}>{image}</span>}
+                        </li>;
+                      })}
+                    </ul>
+                  </li>;
+                })}
+              </ul>
             ) : (
-              <ChevronDown className="h-5 w-5" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
+                {items.map((item) => <ProgressItemCard key={item.id} item={item} locale={locale} selected={draft.includes(item.id)} disabled={blocked} onToggle={() => toggleItem(item.id)} />)}
+              </div>
             )}
-          </button>
-        </div>
-      </div>
-
-      <div className="border-t border-gray-200 px-5 py-4 dark:border-[#2a3038]">
-        <div className="mb-2 flex items-center justify-between text-sm">
-          <span className="font-bold text-gray-600 dark:text-gray-300">
-            {copy.complete}
-          </span>
-          <span className="font-black text-orange-500">
-            {Math.round(currentCompleteRate)}%
-          </span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-[#20242b]">
-          <div
-            className="h-full rounded-full bg-orange-500 transition-all duration-500"
-            style={{ width: `${currentCompleteRate}%` }}
-          />
-        </div>
-      </div>
-
-      {isExpanded ? (
-        <div className="border-t border-gray-200 dark:border-[#2a3038]">
-          <div className="flex flex-wrap gap-2 px-5 pt-4">
-            <ProgressTabButton
-              active={activeTab === "Kappa"}
-              image="https://assets.tarkov.dev/5c093ca986f7740a1867ab12-8x.webp"
-              label={copy.itemProgressKappa}
-              onClick={() => setActiveTab("Kappa")}
-            />
-            <ProgressTabButton
-              active={activeTab === "Rebirth"}
-              image="https://assets.tarkov.dev/prestige-1-image.webp"
-              label={copy.itemProgressRebirth}
-              onClick={() => setActiveTab("Rebirth")}
-            />
           </div>
-
-          <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
-            {currentItems.map((item) => (
-              <ProgressItemCard
-                key={item.id}
-                item={item}
-                locale={locale}
-                selected={currentSelected.includes(item.id)}
-                onToggle={() => onToggleItem(activeTab, item.id)}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
+        </>}
+      </div>
     </section>
-  );
-}
-
-function ProgressTabButton({
-  active,
-  image,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  image: string;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition",
-        active
-          ? "border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-500/40 dark:bg-orange-500/10 dark:text-orange-300"
-          : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:text-orange-500 dark:border-[#2a3038] dark:bg-[#20242b] dark:text-gray-300 dark:hover:border-orange-500 dark:hover:text-orange-300",
-      )}
-    >
-      <Image src={image} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
-      <span>{label}</span>
-    </button>
   );
 }
 
@@ -1184,36 +1262,40 @@ function ProgressItemCard({
   locale,
   selected,
   onToggle,
+  disabled,
 }: {
-  item: ProgressTrackedItem;
+  item: QuestDetailItem;
   locale: Locale;
   selected: boolean;
+  disabled: boolean;
   onToggle: () => void;
 }) {
-  const itemName = getLocalizedName(item.item, locale);
+  const itemName = getLocalizedName(item, locale);
 
   return (
     <button
       type="button"
       onClick={onToggle}
+      aria-pressed={selected}
+      disabled={disabled}
       className={cn(
-        "group relative flex min-h-40 flex-col overflow-hidden rounded-lg border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md",
+        "group relative flex min-h-40 focus-visible:outline-2 focus-visible:outline-orange-500 disabled:opacity-60 flex-col overflow-hidden rounded-lg border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md",
         selected
           ? "border-emerald-400 bg-emerald-50 dark:border-emerald-500/60 dark:bg-emerald-500/10"
           : "border-gray-200 bg-gray-50 hover:border-orange-300 dark:border-[#2a3038] dark:bg-[#20242b] dark:hover:border-orange-500",
       )}
     >
       <span className="relative flex aspect-square w-full items-center justify-center rounded-md bg-white p-2 dark:bg-[#181c21]">
-        <Image
-          src={item.item.image}
-          alt={itemName}
+        {item.image && <Image
+          src={item.image}
+          alt=""
           width={128}
           height={128}
           className={cn(
             "h-full w-full object-contain transition duration-200 group-hover:scale-105",
             selected ? "brightness-75" : "",
           )}
-        />
+        />}
         {selected ? (
           <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/15">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">

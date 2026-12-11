@@ -1,9 +1,9 @@
 import { getUserLocale } from "@/i18n/locale";
-import { getRoadmap } from "@/features/roadmap/server-api";
+import { getRebirthChecklists, getRoadmap } from "@/features/roadmap/server-api";
 import { RoadmapPage } from "@/features/roadmap/components/roadmap-page";
 
 export async function RoadmapRoute() {
-  const [locale, roadmap] = await Promise.all([getUserLocale(), getRoadmap()]);
+  const [locale, roadmap, rebirth] = await Promise.all([getUserLocale(), getRoadmap(), getRebirthChecklists()]);
 
-  return <RoadmapPage roadmap={roadmap} locale={locale} />;
+  return <RoadmapPage roadmap={roadmap} locale={locale} rebirth={rebirth} />;
 }
