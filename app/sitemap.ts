@@ -68,7 +68,7 @@ export default async function sitemap({
     const legacyModifiersUrl = "https://eftlibrary.com/kord-breach";
     const hasModifiersUrl = items.some((item) => item.url === modifiersUrl);
 
-    return items
+    const entries = items
       .filter((item) => {
         if (item.sitemap_value !== resolvedId) {
           return false;
@@ -83,6 +83,12 @@ export default async function sitemap({
         changeFrequency: toChangeFrequency(item.change_freq),
         priority: item.priority,
       }));
+
+    const achievementUrl = "https://eftlibrary.com/achievement";
+    if (resolvedId === "features" && !entries.some(({ url }) => url === achievementUrl)) {
+      return [...entries, { url: achievementUrl }];
+    }
+    return entries;
   } catch (error) {
     console.error("Error generating sitemap:", error);
     return [];

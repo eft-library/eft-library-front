@@ -69,6 +69,12 @@ export interface QuestObjectiveMap {
   name_ja: string;
 }
 
+export interface QuestObjectiveLiveMapPoint {
+  id: string;
+  map: string;
+  count: number;
+}
+
 export interface QuestObjective {
   objective_id: string;
   type: string;
@@ -81,6 +87,7 @@ export interface QuestObjective {
   items: QuestObjectiveItem[];
   required_keys: QuestDetailItem[];
   maps: QuestObjectiveMap[];
+  live_map_point?: QuestObjectiveLiveMapPoint | null;
 }
 
 export interface QuestRewardSkill {

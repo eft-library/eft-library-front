@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  MapPin,
   Palette,
   Skull,
   Star,
@@ -18,6 +19,7 @@ import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
 import { ZoomableRichHtml } from "@/components/shared/zoomable-rich-html";
 import { cn } from "@/lib/utils/class-name";
+import { getObjectiveLiveMapHref, objectiveLocationStyle } from "@/lib/quest/live-map-link";
 import { getOptionalObjectiveLabel } from "@/lib/quest/objective";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
 import type { Locale } from "@/i18n/config";
@@ -44,6 +46,7 @@ const customizationFallbackNames: Readonly<Partial<Record<string, string>>> = {
 
 const copyByLocale = {
   ko: {
+    findLocation: "위치 찾기",
     objectives: "목표",
     requirements: "이전",
     nextQuests: "다음",
@@ -75,6 +78,7 @@ const copyByLocale = {
     showLess: "접기",
   },
   en: {
+    findLocation: "Find location",
     objectives: "Objectives",
     requirements: "Previous",
     nextQuests: "Next",
@@ -106,6 +110,7 @@ const copyByLocale = {
     showLess: "Show less",
   },
   ja: {
+    findLocation: "位置を探す",
     objectives: "目標",
     requirements: "前",
     nextQuests: "次",
@@ -244,7 +249,7 @@ export function QuestDetailPage({
 
         <HorizontalAdBanner />
 
-        <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
+        <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] md:p-6">
           <SectionTitle>{copy.objectives}</SectionTitle>
           <ExpandableList
             items={data.objectives}
@@ -471,14 +476,23 @@ function ObjectiveCard({
     objective.description_en,
   );
 
+  const href = getObjectiveLiveMapHref(objective);
+  const locationButton = (className: string) => href && (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className={cn(objectiveLocationStyle, "gap-[6px] rounded-[8px] font-bold whitespace-nowrap", className)}>
+      <MapPin aria-hidden="true" strokeWidth={2.2} className="size-[16px]" />
+      {copy.findLocation}
+    </a>
+  );
   return (
-    <article className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-[#2a3038] dark:bg-[#20242b]">
+    <article className="rounded-lg border border-gray-200 bg-gray-50 p-3.5 md:p-4 dark:border-[#2a3038] dark:bg-[#20242b]">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-yellow-400">
           <Star className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-6 text-gray-800 dark:text-gray-200">
+          <div className="flex flex-wrap items-start justify-between gap-x-[12px] gap-y-[8px]">
+          <p className="min-w-0 md:flex-[1_1_260px] text-sm leading-6 text-gray-800 dark:text-gray-200">
             {objective.optional ? (
               <span className="mr-1 inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-xs font-bold leading-none text-teal-700 align-[1px] dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200">
                 {getOptionalObjectiveLabel(locale)}
@@ -499,6 +513,8 @@ function ObjectiveCard({
               </span>
             ) : null}
           </p>
+          {locationButton("hidden h-[32px] shrink-0 px-[12px] text-[13px] md:inline-flex")}
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
               {objective.type}
@@ -546,6 +562,7 @@ function ObjectiveCard({
           ) : null}
         </div>
       </div>
+      {locationButton("mt-[14px] flex h-[40px] w-full text-[14px] md:hidden")}
     </article>
   );
 }

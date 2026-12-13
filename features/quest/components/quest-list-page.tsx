@@ -3,10 +3,11 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, Skull } from "lucide-react";
+import { MapPin, Search, Skull } from "lucide-react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
+import { getObjectiveLiveMapHref, objectiveLocationStyle } from "@/lib/quest/live-map-link";
 import { getOptionalObjectiveLabel } from "@/lib/quest/objective";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
 import type { Locale } from "@/i18n/config";
@@ -21,6 +22,7 @@ import type {
 
 const copyByLocale = {
   ko: {
+    findLocation: "위치 찾기",
     title: "퀘스트",
     description: "트레이더별 퀘스트 목록을 V3 기준으로 확인할 수 있습니다.",
     objective: "목표",
@@ -32,6 +34,7 @@ const copyByLocale = {
     traderLabel: "트레이더",
   },
   en: {
+    findLocation: "Find location",
     title: "Quest",
     description: "Browse trader quest lists based on the V3 quest data.",
     objective: "Objective",
@@ -43,6 +46,7 @@ const copyByLocale = {
     traderLabel: "Trader",
   },
   ja: {
+    findLocation: "位置を探す",
     title: "クエスト",
     description: "トレーダー別のクエスト一覧を V3 データ基準で確認できます。",
     objective: "目標",
@@ -58,6 +62,7 @@ const copyByLocale = {
 const fallbackDash = "-";
 
 interface ObjectiveRow {
+  href: string | null;
   text: string;
   count: number | null;
   optional: boolean;
@@ -122,7 +127,7 @@ function getExperienceFromEntry(entry: QuestListRow) {
 
 function getObjectiveRows(objectives: QuestObjective[], locale: Locale): ObjectiveRow[] {
   if (objectives.length === 0) {
-    return [{ text: fallbackDash, count: null, optional: false, type: null }];
+    return [{ text: fallbackDash, href: null, count: null, optional: false, type: null }];
   }
 
   return objectives.map((objective) => {
@@ -136,6 +141,7 @@ function getObjectiveRows(objectives: QuestObjective[], locale: Locale): Objecti
     if (!objective.count || objective.count <= 1) {
       return {
         text: description,
+        href: getObjectiveLiveMapHref(objective),
         count: null,
         optional: objective.optional,
         type: objective.type,
@@ -144,6 +150,7 @@ function getObjectiveRows(objectives: QuestObjective[], locale: Locale): Objecti
 
     return {
       text: description,
+      href: getObjectiveLiveMapHref(objective),
       count: objective.count,
       optional: objective.optional,
       type: objective.type,
@@ -383,13 +390,12 @@ export function QuestListPage({
               );
 
               return (
-                <Link
+                <div
                   key={quest.id}
-                  href={`/quest/detail/${quest.normalized_name}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group grid gap-3 border-b border-gray-100 px-5 py-4 transition last:border-b-0 hover:bg-orange-50/40 dark:border-[#2a3038] dark:hover:bg-[#20242b] md:grid-cols-[minmax(180px,0.7fr)_minmax(300px,1.45fr)_minmax(300px,1.45fr)_80px] md:items-center md:gap-5"
+                  className="group relative grid gap-3 border-b border-gray-100 px-5 py-4 transition last:border-b-0 hover:bg-orange-50/40 dark:border-[#2a3038] dark:hover:bg-[#20242b] md:grid-cols-[minmax(180px,0.7fr)_minmax(300px,1.45fr)_minmax(300px,1.45fr)_80px] md:items-center md:gap-5"
                 >
+                  <Link href={`/quest/detail/${quest.normalized_name}`} target="_blank" rel="noopener noreferrer"
+                    aria-label={questName} className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-orange-500" />
                   <div className="min-w-0 md:flex md:flex-col md:items-center md:text-center">
                     <h2 className="text-base font-bold text-gray-900 transition group-hover:text-orange-500 dark:text-gray-100 dark:group-hover:text-orange-300">
                       {questName}
@@ -429,6 +435,11 @@ export function QuestListPage({
                               x{objective.count.toLocaleString()}
                             </span>
                           ) : null}
+                          {objective.href && <a href={objective.href} target="_blank" rel="noopener noreferrer"
+                            title={copy.findLocation} aria-label={copy.findLocation}
+                            className={`${objectiveLocationStyle} relative z-10 ml-[6px] inline-flex size-[22px] rounded-[6px] align-[1px] max-md:ml-[8px] max-md:size-[28px] max-md:align-[-6px]`}>
+                            <MapPin aria-hidden="true" strokeWidth={2.2} className="size-[13px] max-md:size-[15px]" />
+                          </a>}
                         </li>
                       ))}
                     </ul>
@@ -456,7 +467,7 @@ export function QuestListPage({
                       </span>
                     )}
                   </div>
-                </Link>
+                </div>
               );
             })
           ) : (
