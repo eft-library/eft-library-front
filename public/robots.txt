@@ -7,6 +7,7 @@ Sitemap: https://eftlibrary.com/sitemap/legal.xml
 Sitemap: https://eftlibrary.com/sitemap/information.xml
 Sitemap: https://eftlibrary.com/sitemap/map.xml
 Sitemap: https://eftlibrary.com/sitemap/item.xml
+Sitemap: https://eftlibrary.com/sitemap/item-detail.xml
 Sitemap: https://eftlibrary.com/sitemap/features.xml
 Sitemap: https://eftlibrary.com/sitemap/community.xml
 

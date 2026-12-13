@@ -3,6 +3,7 @@
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -771,18 +772,19 @@ function RoadmapCanvas({
             setSelectedRebirthItems([]);
           }}
           onSave={handleSaveProgressItems}
-          onToggleItem={(type, itemId) => {
-            const update = (current: string[]) =>
-              current.includes(itemId)
-                ? current.filter((id) => id !== itemId)
-                : [...current, itemId];
-
-            if (type === "Kappa") {
-              setSelectedKappaItems(update);
-              return;
-            }
-
-            setSelectedRebirthItems(update);
+          onToggleKappa={(itemId) => {
+            setSelectedKappaItems((current) => current.includes(itemId)
+              ? current.filter((id) => id !== itemId)
+              : [...current, itemId]);
+          }}
+          onAdjustFirstRebirth={(goal, change) => {
+            const accepted = new Set(goal.items.map(({ id }) => id));
+            setSelectedRebirthItems((current) => {
+              if (change < 0) return current.filter((id) => !accepted.has(id));
+              if (current.some((id) => accepted.has(id))) return current;
+              const representative = progressData?.allRebirthList.find(({ id }) => accepted.has(id));
+              return representative ? [...current, representative.id] : current;
+            });
           }}
         />
 
@@ -1029,13 +1031,46 @@ const checklistStorageKey = "roadmap-rebirth-checklist-v1";
 const checklistFocus = "focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-[-2px]";
 const checklistButton = "inline-flex shrink-0 items-center justify-center rounded-lg border border-line p-2 text-sm font-semibold hover:bg-surface-elevated disabled:opacity-40";
 const checklistCopy = {
-  ko: { local: "환생 2~6 진행은 이 브라우저에 저장돼요.", saved: "이 브라우저에 저장했어요.", failed: "이 브라우저에 저장할 수 없어요.", empty: "체크리스트를 불러올 수 없어요.", fir: "인레이드 필요", any: "분류마다 인정 피규어 중 필요한 수량만 모으면 돼요.", prev: "이전 탭", next: "다음 탭" },
-  en: { local: "New Beginning 2–6 progress is saved in this browser.", saved: "Saved in this browser.", failed: "Could not save in this browser.", empty: "The checklist could not be loaded.", fir: "Found in raid required", any: "Collect the required quantity from the accepted figurines in each category.", prev: "Previous tabs", next: "Next tabs" },
-  ja: { local: "転生2〜6の進捗はこのブラウザーに保存されます。", saved: "このブラウザーに保存しました。", failed: "このブラウザーに保存できませんでした。", empty: "チェックリストを読み込めませんでした。", fir: "レイド内入手が必要", any: "分類ごとに対象のフィギュアを必要な数だけ集めます。", prev: "前のタブ", next: "次のタブ" },
+  ko: {
+    saved: "이 브라우저에 저장했어요.", failed: "이 브라우저에 저장할 수 없어요.", empty: "체크리스트를 불러올 수 없어요.",
+    fir: "인레이드", prev: "이전 탭", next: "다음 탭",
+    title: (level: number) => `환생 (New Beginning) · 프레스티지 ${level}`,
+    categories: { PMC: "PMC 피규어", Scav: "Scav 피규어", Boss: "보스 피규어", Trader: "상인 피규어" },
+    eligibility: (quantity: number, kinds: number) => `아래 중 아무거나 ${quantity}개 · ${kinds}종 인정`,
+    groupedRule: (quantity: number, total: number) => `PMC · Scav · 보스 · 상인 분류마다 아무 피규어나 ${quantity}개씩 (총 ${total}개)`,
+    specificRule: (total: number) => `아래 피규어 ${total}종을 1개씩`,
+    collectorRule: (total: number) => `아래 물품 ${total}종을 1개씩 (펜스에게 전달)`,
+  },
+  en: {
+    saved: "Saved in this browser.", failed: "Could not save in this browser.", empty: "The checklist could not be loaded.",
+    fir: "Found in raid", prev: "Previous tabs", next: "Next tabs",
+    title: (level: number) => `New Beginning · Prestige ${level}`,
+    categories: { PMC: "PMC figurine", Scav: "Scav figurine", Boss: "Boss figurine", Trader: "Trader figurine" },
+    eligibility: (quantity: number, kinds: number) => `Any ${quantity} below · ${kinds} eligible types`,
+    groupedRule: (quantity: number, total: number) => `Any ${quantity} figurines per category: PMC, Scav, boss and trader (${total} total)`,
+    specificRule: (total: number) => `One of each of the ${total} figurines below`,
+    collectorRule: (total: number) => `Hand over one of each of the ${total} items below to Fence`,
+  },
+  ja: {
+    saved: "このブラウザーに保存しました。", failed: "このブラウザーに保存できませんでした。", empty: "チェックリストを読み込めませんでした。",
+    fir: "レイド内入手", prev: "前のタブ", next: "次のタブ",
+    title: (level: number) => `転生 (New Beginning) · プレステージ ${level}`,
+    categories: { PMC: "PMC フィギュア", Scav: "Scav フィギュア", Boss: "ボスのフィギュア", Trader: "トレーダーのフィギュア" },
+    eligibility: (quantity: number, kinds: number) => `以下から任意の${quantity}個 · 対象${kinds}種`,
+    groupedRule: (quantity: number, total: number) => `PMC・Scav・ボス・トレーダーの各分類から任意の${quantity}個（計${total}個）`,
+    specificRule: (total: number) => `以下のフィギュア${total}種を1個ずつ`,
+    collectorRule: (total: number) => `以下のアイテム${total}種を1個ずつFenceに渡す`,
+  },
 } as const;
 
+function shortFigurineName(item: QuestDetailItem, locale: Locale) {
+  const name = getLocalizedName(item, locale);
+  return name.replace(/\s*\([^()]*[A-Za-z][^()]*\)\s*$/, "")
+    .replace(/\s*(?:figurines?|피규어|フィギュア)$/i, "").trim() || name;
+}
+
 function ProgressTrackerPanel({
-  copy, locale, progress, rebirth, isSaving, selectedKappaItems, selectedRebirthItems, onReset, onSave, onToggleItem,
+  copy, locale, progress, rebirth, isSaving, selectedKappaItems, selectedRebirthItems, onReset, onSave, onToggleKappa, onAdjustFirstRebirth,
 }: {
   copy: (typeof roadmapCopy)[Locale];
   locale: Locale;
@@ -1046,7 +1081,8 @@ function ProgressTrackerPanel({
   selectedRebirthItems: string[];
   onReset: (type: ServerProgressTab) => void;
   onSave: () => void;
-  onToggleItem: (type: ServerProgressTab, itemId: string) => void;
+  onToggleKappa: (itemId: string) => void;
+  onAdjustFirstRebirth: (goal: RebirthObjective, change: -1 | 1) => void;
 }) {
   const text = checklistCopy[locale];
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1116,7 +1152,10 @@ function ProgressTrackerPanel({
     }
     const goals = rebirth[tab - 1];
     const selected = tab === 1 ? selectedRebirthItems : localDraft[tab] ?? [];
-    if (tab <= 4) return { done: goals.filter((goal) => goalCount(goal, tab, selected) >= goal.quantity).length, total: goals.length };
+    if (tab <= 4) return {
+      done: goals.reduce((count, goal) => count + goalCount(goal, tab, selected), 0),
+      total: goals.reduce((count, goal) => count + goal.quantity, 0),
+    };
     const available = goals.flatMap((goal) => goal.items);
     return { done: filterChecklistSelection(selected, available).length, total: available.length };
   }
@@ -1162,12 +1201,30 @@ function ProgressTrackerPanel({
   }
 
   function toggleItem(id: string) {
-    if (serverTab) onToggleItem(serverTab, id);
+    if (activeTab === "Kappa") onToggleKappa(id);
     else updateLocal((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  function adjustGoal(goal: RebirthObjective, change: -1 | 1) {
+    if (activeTab === "Kappa") return;
+    if (activeTab === 1) {
+      onAdjustFirstRebirth(goal, change);
+      return;
+    }
+    updateLocal((current) => {
+      if (change > 0) return goalCount(goal, activeTab, current) < goal.quantity ? [...current, goal.id] : current;
+      const index = current.indexOf(goal.id);
+      return current.filter((_, itemIndex) => itemIndex !== index);
+    });
   }
 
   const { done, total } = progressFor(activeTab);
   const rate = total ? Math.round(done / total * 100) : 0;
+  const questSlug = activeTab === "Kappa" ? "collector" : activeTab === 1 ? "new-beginning" : `new-beginning-${activeTab}`;
+  const questName = activeTab === "Kappa" ? "Collector" : activeTab === 1 ? "New Beginning" : `New Beginning ${activeTab}`;
+  const rule = activeTab === "Kappa" ? text.collectorRule(total) : grouped
+    ? text.groupedRule(objectives[0]?.quantity ?? 0, total)
+    : text.specificRule(total);
 
   return (
     <section className="overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
@@ -1176,7 +1233,7 @@ function ProgressTrackerPanel({
           <Image src={getTabIcon(activeTab)} alt="" width={56} height={56} className="rounded-lg border border-line bg-surface-elevated object-contain p-1" />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold text-orange-700 dark:text-orange-300">{copy.itemProgressTitle}</span>
-            <span className="block text-xl font-black">{getTabTitle(activeTab)}</span>
+            <span className="block text-xl font-black">{activeTab === "Kappa" ? getTabTitle(activeTab) : text.title(activeTab)}</span>
           </span>
           {isExpanded ? <ChevronUp aria-hidden="true" size={18} /> : <ChevronDown aria-hidden="true" size={18} />}
         </button>
@@ -1210,37 +1267,38 @@ function ProgressTrackerPanel({
             {overflow.right && <button type="button" aria-label={text.next} className={`${checklistButton} ${checklistFocus}`} onClick={() => tabStrip.current?.scrollBy({ left: 150 })}><ChevronRight size={16} /></button>}
           </div>
           <div id="roadmap-checklist-panel" role="tabpanel" aria-labelledby={`roadmap-checklist-tab-${activeTab}`} tabIndex={0} className={`space-y-3 p-5 ${checklistFocus}`}>
-            <div className="space-y-1 text-sm text-gray-600 dark:text-gray-300">
-              {!serverTab && <p>{text.local}</p>}
-              {objectives.some((goal) => goal.foundInRaid) && <p>{text.fir}</p>}
-              {grouped && <p>{text.any}</p>}
-              {localNotice && <p role="status">{localNotice}</p>}
-            </div>
+            {total > 0 && <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
+              <span><Link href={`/quest/detail/${questSlug}`} className="font-bold text-orange-700 underline underline-offset-2 dark:text-orange-300">{questName}</Link> — {rule}</span>
+              {(activeTab === "Kappa" || objectives.some((goal) => goal.foundInRaid)) && <span className="rounded bg-orange-100 px-1.5 py-0.5 text-xs font-semibold text-orange-900 dark:bg-orange-500/15 dark:text-orange-200">{text.fir}</span>}
+            </p>}
+            {localNotice && <p role="status" className="text-sm">{localNotice}</p>}
             {!total ? <p role="status" className="text-sm">{text.empty}</p> : grouped && typeof activeTab === "number" ? (
               <ul className="space-y-3">
                 {objectives.map((goal) => {
                   const count = goalCount(goal, activeTab, draft);
-                  const label = goal.label[locale] || goal.label.en;
+                  const category = goal.label.en.match(/\b(PMC|Scav|Boss|Trader) figurine\b/i)?.[1]?.toLowerCase();
+                  const categoryKey = (["PMC", "Scav", "Boss", "Trader"] as const).find((key) => key.toLowerCase() === category);
+                  const label = categoryKey ? text.categories[categoryKey] : goal.label[locale] || goal.label.en;
+                  const canAdd = activeTab !== 1 || progress?.allRebirthList.some(({ id }) => goal.items.some((item) => item.id === id));
                   return <li key={goal.id} className="rounded-lg border border-line bg-surface-elevated p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold">{label}</h3>
+                      <div>
+                        <h3 className="text-sm font-bold">{label}</h3>
+                        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">{text.eligibility(goal.quantity, goal.items.length)}</p>
+                      </div>
                       <div className="flex items-center gap-2 tabular-nums">
-                        {activeTab !== 1 && <button aria-label={`${label} −1`} type="button" disabled={!count} onClick={() => updateLocal((current) => {
-                          const index = current.indexOf(goal.id);
-                          return current.filter((_, itemIndex) => itemIndex !== index);
-                        })} className={`${checklistButton} ${checklistFocus} size-8`}>−</button>}
+                        <button aria-label={`${label} −1`} type="button" disabled={blocked || !count} onClick={() => adjustGoal(goal, -1)} className={`${checklistButton} ${checklistFocus} size-8`}>−</button>
                         <span className="text-sm font-semibold">{count}/{goal.quantity}</span>
-                        {activeTab !== 1 && <button aria-label={`${label} +1`} type="button" disabled={count >= goal.quantity} onClick={() => updateLocal((current) => goalCount(goal, activeTab, current) < goal.quantity ? [...current, goal.id] : current)} className={`${checklistButton} ${checklistFocus} size-8`}>+</button>}
+                        <button aria-label={`${label} +1`} type="button" disabled={blocked || !canAdd || count >= goal.quantity} onClick={() => adjustGoal(goal, 1)} className={`${checklistButton} ${checklistFocus} size-8`}>+</button>
                       </div>
                     </div>
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {goal.items.map((item) => {
-                        const label = getLocalizedName(item, locale);
-                        const image = item.image ? <Image src={item.image} alt="" width={32} height={32} className="size-8 object-contain" /> : <span aria-hidden="true" className="text-xs">—</span>;
-                        return <li key={item.id} title={label} className="grid size-10 place-items-center rounded-md border border-line bg-surface">
-                          {activeTab === 1 ? <button type="button" aria-label={label} aria-pressed={draft.includes(item.id)} disabled={blocked} onClick={() => toggleItem(item.id)} className={cn(`${checklistFocus} grid size-full place-items-center rounded-md hover:bg-orange-500/10 disabled:opacity-60`, draft.includes(item.id) && "bg-orange-500/20 ring-1 ring-orange-500")}>{image}</button> : <span role="img" aria-label={label}>{image}</span>}
-                        </li>;
-                      })}
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {goal.items.map((item) => (
+                        <li key={item.id} className="flex w-[72px] flex-col items-center gap-1 rounded-md border border-line bg-surface px-1 py-2 text-center">
+                          {item.image && <Image src={item.image} alt="" width={32} height={32} className="size-8 object-contain" />}
+                          <span className="text-xs leading-tight break-words">{shortFigurineName(item, locale)}</span>
+                        </li>
+                      ))}
                     </ul>
                   </li>;
                 })}
