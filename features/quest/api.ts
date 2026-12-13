@@ -47,9 +47,20 @@ export async function getQuestListWithTrader(traderNormalizedName: string) {
   "use cache";
   cacheLife({ stale: 300, revalidate: 60 * 30, expire: 60 * 60 * 24 });
 
-  return apiGet<QuestListWithTraderResponse>(getQuestListWithTraderEndpoint(traderNormalizedName), {
-    revalidate: 60 * 30,
-  });
+  const endpoint = getQuestListWithTraderEndpoint(traderNormalizedName);
+  const data = await apiGet<QuestListWithTraderResponse>(endpoint, { revalidate: 60 * 30 });
+
+  // Current V3 includes live_map_point on every objective, even when it is null.
+  const hasLegacyObjectives = data.quest_list.some(({ objectives }) =>
+    objectives.some((objective) => objective.live_map_point === undefined),
+  );
+  if (!hasLegacyObjectives) return data;
+
+  try {
+    return await apiGet<QuestListWithTraderResponse>(endpoint, { revalidate: 0 });
+  } catch {
+    return data;
+  }
 }
 
 export async function getQuestDetail(normalizedName: string) {
