@@ -293,7 +293,6 @@ function createNodes({
         position: visiblePosition,
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
-        draggable: true,
         data: {
           id: quest.id,
           normalizedName: isTraderStartNode ? trader.normalized_name : quest.normalized_name,
@@ -713,6 +712,7 @@ function RoadmapCanvas({
               setFlowEdges((currentEdges) => addEdge(connection, currentEdges))
             }
             nodeTypes={nodeTypes}
+            nodesDraggable={false}
             fitView
             minZoom={0.03}
             maxZoom={2}
@@ -745,7 +745,7 @@ function RoadmapCanvas({
                 </span>
               </div>
             </Panel>
-            <Controls className="border border-gray-200 bg-white text-gray-900 dark:border-[#2a3038] dark:bg-[#181c21] dark:text-gray-200 [&_.react-flow__controls-button]:border-gray-200 [&_.react-flow__controls-button]:bg-white [&_.react-flow__controls-button]:text-gray-700 dark:[&_.react-flow__controls-button]:border-[#2a3038] dark:[&_.react-flow__controls-button]:bg-[#181c21] dark:[&_.react-flow__controls-button]:text-gray-300 dark:[&_.react-flow__controls-button:hover]:bg-[#242a32]" />
+            <Controls showInteractive={false} className="border border-gray-200 bg-white text-gray-900 dark:border-[#2a3038] dark:bg-[#181c21] dark:text-gray-200 [&_.react-flow__controls-button]:border-gray-200 [&_.react-flow__controls-button]:bg-white [&_.react-flow__controls-button]:text-gray-700 dark:[&_.react-flow__controls-button]:border-[#2a3038] dark:[&_.react-flow__controls-button]:bg-[#181c21] dark:[&_.react-flow__controls-button]:text-gray-300 dark:[&_.react-flow__controls-button:hover]:bg-[#242a32]" />
             <Background
               variant={BackgroundVariant.Dots}
               gap={20}
