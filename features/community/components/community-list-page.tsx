@@ -36,6 +36,7 @@ export function CommunityListPage({ category }: CommunityListPageProps) {
   const [side, setSide] = useState<CommunitySideResponse | null>(null);
   const [keyword, setKeyword] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [listAttempt, setListAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loginNotice, setLoginNotice] = useState("");
   const [isStartingLogin, setIsStartingLogin] = useState(false);
@@ -77,7 +78,7 @@ export function CommunityListPage({ category }: CommunityListPageProps) {
     return () => {
       ignore = true;
     };
-  }, [currentCategory, page, session?.accessToken]);
+  }, [currentCategory, page, session?.accessToken, listAttempt]);
 
   useEffect(() => {
     let ignore = false;
@@ -191,7 +192,8 @@ export function CommunityListPage({ category }: CommunityListPageProps) {
             </div>
           ) : error ? (
             <div className="rounded-lg border border-red-200 bg-red-50 p-12 text-center text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-              {error}
+              <p role="alert">{error}</p>
+              <button type="button" onClick={() => setListAttempt((attempt) => attempt + 1)} className="mt-3 rounded px-2 py-1 font-bold underline focus-visible:outline-2 focus-visible:outline-accent">다시 시도</button>
             </div>
           ) : (
             <>

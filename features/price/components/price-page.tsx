@@ -3,6 +3,9 @@
 import { SeasonSelect } from "./season-select";
 import { usePriceSeason } from "../hooks/use-price-season";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
+import { getPriceMode, getPricePage, priceModeParam, pricePageParam } from "../url-filters";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, Store } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -256,10 +259,15 @@ async function fetchPriceDetail({ normalized_name: slug, name_en: name }: PriceS
 
 export function PricePage({ locale }: { locale: Locale }) {
   const copy = copyByLocale[locale];
-  const [query, setQuery] = useState("");
-  const [searchWord, setSearchWord] = useState("");
-  const [priceType, setPriceType] = useState<PriceMode>("pvp");
-  const [page, setPage] = useState(1);
+  const searchParams = useSearchParams();
+  const searchWord = searchParams.get("q") ?? "";
+  const priceType = getPriceMode(searchParams.get("mode"));
+  const page = getPricePage(searchParams.get("page"));
+  const [queryInput, setQueryInput] = useState({ scope: searchWord, value: searchWord });
+  const query = queryInput.scope === searchWord ? queryInput.value : searchWord;
+  const setQuery = (value: string) => setQueryInput({ scope: searchWord, value });
+  const setPage = (next: number) => replaceQueryParams({ page: pricePageParam(next) });
+  const setPriceType = (mode: PriceMode) => replaceQueryParams({ mode: priceModeParam(mode), page: null });
   const [selectedItem, setSelectedItem] = useState<PriceSearchIndexItem | null>(
     null,
   );
@@ -270,6 +278,8 @@ export function PricePage({ locale }: { locale: Locale }) {
     data: searchIndex,
     isError,
     isLoading,
+    isFetching,
+    refetch,
   } = useQuery({
     queryKey: [
       "price-search-index",
@@ -372,10 +382,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 aria-pressed={priceType === "pvp"}
-                onClick={() => {
-                  setPage(1);
-                  setPriceType("pvp");
-                }}
+                onClick={() => setPriceType("pvp")}
                 className={`px-5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-orange-500 ${
                   priceType === "pvp"
                     ? priceModeTheme.pvp.activeButton
@@ -387,10 +394,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 aria-pressed={priceType === "pve"}
-                onClick={() => {
-                  setPage(1);
-                  setPriceType("pve");
-                }}
+                onClick={() => setPriceType("pve")}
                 className={`px-5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-orange-500 ${
                   priceType === "pve"
                     ? priceModeTheme.pve.activeButton
@@ -402,10 +406,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               <button
                 type="button"
                 aria-pressed={priceType === "pvp-season"}
-                onClick={() => {
-                  setPage(1);
-                  setPriceType("pvp-season");
-                }}
+                onClick={() => setPriceType("pvp-season")}
                 className={`px-4 py-2.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-orange-500 ${priceType === "pvp-season" ? theme.activeButton : priceModeTheme.pvp.inactiveButton}`}
               >
                 {copy.seasonPvp}
@@ -415,8 +416,9 @@ export function PricePage({ locale }: { locale: Locale }) {
               className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
-                setPage(1);
-                setSearchWord(query.trim());
+                const value = query.trim();
+                setQuery(value);
+                replaceQueryParams({ q: value, page: null });
               }}
             >
               <label className="relative min-w-0 flex-1">
@@ -441,10 +443,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               locale={locale}
               seasons={season.data ?? []}
               value={season.seasonId}
-              onChange={(id) => {
-                setPage(1);
-                season.setSeasonId(id);
-              }}
+              onChange={season.setSeasonId}
               isLoading={season.isLoading}
               isError={season.isError}
               onRetry={() => void season.refetch()}
@@ -454,6 +453,7 @@ export function PricePage({ locale }: { locale: Locale }) {
         {isError ? (
           <section className="rounded-lg border border-amber-300 bg-amber-50 px-6 py-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
             {copy.backendIssue}
+            <button type="button" disabled={isFetching} onClick={() => void refetch()} className="ml-3 font-semibold underline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">{copy.retry}</button>
           </section>
         ) : null}
 
@@ -542,7 +542,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               <div className="mt-6 shrink-0 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-[#2a3038]">
                 <button
                   type="button"
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  onClick={() => setPage(Math.max(1, page - 1))}
                   disabled={data.current_page <= 1}
                   className={`rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2a3038] ${theme.softButton}`}
                 >
@@ -554,7 +554,7 @@ export function PricePage({ locale }: { locale: Locale }) {
                 <button
                   type="button"
                   onClick={() =>
-                    setPage((current) => Math.min(data.max_pages, current + 1))
+                    setPage(Math.min(data.max_pages, page + 1))
                   }
                   disabled={data.current_page >= data.max_pages}
                   className={`rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2a3038] ${theme.softButton}`}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 
@@ -15,7 +15,15 @@ interface InformationBoardListProps {
   posts: InformationPreview[];
   locale: Locale;
   noPostsLabel: string;
+  query: string;
+  onQueryChange: (value: string) => void;
 }
+
+const searchLabels = {
+  ko: "현재 페이지 검색 (2글자 이상)",
+  en: "Search this page (2+ characters)",
+  ja: "このページを検索（2文字以上）",
+} satisfies Record<Locale, string>;
 
 function getPlainText(value: string) {
   return value
@@ -50,8 +58,9 @@ export function InformationBoardList({
   posts,
   locale,
   noPostsLabel,
+  query,
+  onQueryChange,
 }: InformationBoardListProps) {
-  const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const isFiltering = normalizedQuery.length >= 2;
 
@@ -82,8 +91,9 @@ export function InformationBoardList({
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="이름을 최소 2글자 입력하세요"
+            onChange={(event) => onQueryChange(event.target.value)}
+            aria-label={searchLabels[locale]}
+            placeholder={searchLabels[locale]}
             className="h-10 w-full rounded-md border border-gray-300 bg-white pl-10 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-orange-300 dark:border-[#2f3742] dark:bg-[#181c21] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-orange-500"
           />
         </div>

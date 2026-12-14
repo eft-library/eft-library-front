@@ -27,6 +27,8 @@ export function CommunitySearchPage() {
     searchParams.get("search_type") ?? "all",
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
   const queryWord = searchParams.get("word") ?? "";
@@ -37,8 +39,13 @@ export function CommunitySearchPage() {
   useEffect(() => {
     setWord(queryWord);
     setSearchType(queryType);
+  }, [queryType, queryWord]);
+
+  useEffect(() => {
+    setHasError(false);
     if (!queryWord.trim()) {
       setResult(null);
+      setIsLoading(false);
       return;
     }
 
@@ -50,6 +57,7 @@ export function CommunitySearchPage() {
           setResult(nextResult);
         }
       })
+      .catch(() => { if (!ignore) setHasError(true); })
       .finally(() => {
         if (!ignore) {
           setIsLoading(false);
@@ -59,7 +67,7 @@ export function CommunitySearchPage() {
     return () => {
       ignore = true;
     };
-  }, [page, queryType, queryWord, session?.accessToken]);
+  }, [page, queryType, queryWord, session?.accessToken, attempt]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +139,11 @@ export function CommunitySearchPage() {
         {isLoading ? (
           <div className="rounded-lg border border-gray-200 bg-white p-12 text-center text-sm text-gray-500 dark:border-gray-700/70 dark:bg-[#252932] dark:text-gray-400">
             검색 중입니다.
+          </div>
+        ) : hasError ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-8 text-center text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+            <p role="alert">검색 결과를 불러오지 못했습니다.</p>
+            <button type="button" onClick={() => setAttempt((current) => current + 1)} className="mt-3 rounded px-2 py-1 font-bold underline focus-visible:outline-2 focus-visible:outline-accent">다시 시도</button>
           </div>
         ) : (
           <>

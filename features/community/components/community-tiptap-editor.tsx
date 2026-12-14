@@ -59,7 +59,6 @@ type CommunityTiptapEditorProps = {
   disabled?: boolean;
   isUploading?: boolean;
   onUploadStateChange?: (isUploading: boolean) => void;
-  onError?: (message: string) => void;
 };
 
 const lowlight = createLowlight(common);
@@ -197,9 +196,9 @@ export function CommunityTiptapEditor({
   disabled = false,
   isUploading = false,
   onUploadStateChange,
-  onError,
 }: CommunityTiptapEditorProps) {
   const [isMounted, setIsMounted] = useState(false);
+  const [failedUploads, setFailedUploads] = useState<File[]>([]);
   const uploadingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const latestExternalValue = useRef(value);
@@ -257,7 +256,7 @@ export function CommunityTiptapEditor({
   }, []);
 
   useEffect(() => {
-    editor?.setEditable(!disabled);
+    editor?.setEditable(!disabled, false);
   }, [disabled, editor]);
 
   useEffect(() => {
@@ -282,19 +281,23 @@ export function CommunityTiptapEditor({
 
       uploadingRef.current = true;
       onUploadStateChange?.(true);
+      const failed: File[] = [];
       try {
         for (const file of images) {
-          const imageUrl = await onUploadImage(file);
-          editor.chain().focus().setImage({ src: imageUrl }).run();
+          try {
+            const imageUrl = await onUploadImage(file);
+            if (!editor.isDestroyed) editor.chain().focus().setImage({ src: imageUrl }).run();
+          } catch {
+            failed.push(file);
+          }
         }
-      } catch {
-        onError?.("이미지 업로드에 실패했습니다.");
+        setFailedUploads((current) => [...current.filter((file) => !images.includes(file)), ...failed]);
       } finally {
         uploadingRef.current = false;
         onUploadStateChange?.(false);
       }
     },
-    [disabled, editor, onError, onUploadImage, onUploadStateChange],
+    [disabled, editor, onUploadImage, onUploadStateChange],
   );
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -348,6 +351,13 @@ export function CommunityTiptapEditor({
         onChange={handleFileChange}
         className="sr-only"
       />
+      {failedUploads.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200">
+          <span role="status">이미지 {failedUploads.length}장 업로드에 실패했습니다.</span>
+          <button type="button" disabled={disabled || isUploading} className="rounded px-2 py-1 font-bold underline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" onClick={() => void insertUploadedImages(failedUploads)}>다시 시도</button>
+          <button type="button" disabled={disabled || isUploading} className="rounded px-2 py-1 font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" onClick={() => setFailedUploads([])}>실패한 이미지 제외</button>
+        </div>
+      )}
       <EditorContent editor={editor} />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
@@ -36,42 +36,105 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
   const [slug, setSlug] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { notice, showNotice, clearNotice } = useTransientNotice();
+  const [draftScope, setDraftScope] = useState<string | null>(null);
+  const [draftStatus, setDraftStatus] = useState<"saved" | "restored" | "unavailable" | null>(null);
+  const [updateAttempt, setUpdateAttempt] = useState(0);
+  const [updateLoadState, setUpdateLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const publishedDraft = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const isUpdate = Boolean(postParam);
   const postId = useMemo(() => (postParam ? getPostIdFromUrlParam(postParam) : ""), [postParam]);
 
-  useEffect(() => {
-    if (isUpdate) {
-      return;
-    }
+  const account = session?.userInfo?.email ?? session?.user?.email;
+  const draftKey = !isUpdate && account ? `community:draft:v1:${account}` : null;
+  const isDraftLoading = Boolean(draftKey && draftScope !== draftKey);
+  const isUpdateLoading = isUpdate && updateLoadState !== "ready";
+  const hasDraft = Boolean(title.trim() || !isEmptyHtml(contents) || category !== "free");
 
-    setTitle("");
-    setCategory("free");
-    setContents("");
+  useEffect(() => {
+    if (isUpdate) return;
+    let draft = { title: "", category: "free", contents: "" };
+    let nextStatus: typeof draftStatus = null;
+    if (draftKey) {
+      try {
+        publishedDraft.current = null;
+        const raw = localStorage.getItem(draftKey);
+        const stored: unknown = raw ? JSON.parse(raw) : null;
+        if (stored && typeof stored === "object" && "title" in stored && typeof stored.title === "string"
+          && "contents" in stored && typeof stored.contents === "string" && "category" in stored
+          && communityCategories.some(({ id }) => id === stored.category && id !== "all" && id !== "issue")
+          && typeof stored.category === "string") {
+          draft = { title: stored.title, category: stored.category, contents: stored.contents };
+          nextStatus = "restored";
+        }
+      } catch {
+        nextStatus = "unavailable";
+      }
+    }
+    setTitle(draft.title);
+    setCategory(draft.category);
+    setContents(draft.contents);
     setSlug("");
     setError(null);
+    setDraftStatus(nextStatus);
+    setDraftScope(draftKey);
     clearNotice();
-  }, [clearNotice, isUpdate]);
+  }, [clearNotice, draftKey, isUpdate]);
 
   useEffect(() => {
-    if (!isUpdate || !session?.accessToken || !postId) {
-      return;
+    if (!draftKey || draftScope !== draftKey || publishedDraft.current === draftKey) return;
+    try {
+      if (!hasDraft) {
+        localStorage.removeItem(draftKey);
+        setDraftStatus(null);
+        return;
+      }
+      const next = JSON.stringify({ title, category, contents });
+      if (localStorage.getItem(draftKey) === next) return;
+      localStorage.setItem(draftKey, next);
+      setDraftStatus("saved");
+    } catch {
+      setDraftStatus("unavailable");
     }
+  }, [category, contents, draftKey, draftScope, hasDraft, title]);
 
+  useEffect(() => {
+    if (!isUpdate || !session?.accessToken || !postId) return;
+    let ignore = false;
+    setUpdateLoadState("loading");
     getCommunityUpdatePost(postId, session.accessToken)
       .then((post) => {
+        if (ignore) return;
         setTitle(post.title);
         setCategory(post.category);
         setContents(post.contents);
         setSlug(post.slug);
+        setUpdateLoadState("ready");
       })
-      .catch(() => setError("수정할 게시글을 불러오지 못했습니다."));
-  }, [isUpdate, postId, session?.accessToken]);
+      .catch(() => { if (!ignore) setUpdateLoadState("error"); });
+    return () => { ignore = true; };
+  }, [isUpdate, postId, session?.accessToken, updateAttempt]);
+
+  function clearDraft() {
+    if (!draftKey) return;
+    try { localStorage.removeItem(draftKey); }
+    catch { setDraftStatus("unavailable"); }
+  }
+
+  function discardDraft() {
+    if (!window.confirm("이 브라우저에 저장된 임시 글을 삭제할까요?")) return;
+    setTitle("");
+    setCategory("free");
+    setContents("");
+    setError(null);
+    setDraftStatus(null);
+    clearDraft();
+  }
 
   async function submitPost(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isUploading || isSaving) return;
+    if (isUploading || isSaving || isDraftLoading || isUpdateLoading) return;
     if (!session?.accessToken) {
       showNotice("로그인이 필요한 기능입니다.");
       return;
@@ -107,6 +170,8 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
             session.accessToken,
           );
       if (!isUpdate) {
+        publishedDraft.current = draftKey;
+        clearDraft();
         setTitle("");
         setCategory("free");
         setContents("");
@@ -135,7 +200,24 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
         ) : null}
 
         <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700/70 dark:bg-[#252932]">
+          {!isDraftLoading && draftKey && draftStatus && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <p role="status" className="text-gray-700 dark:text-gray-300">
+                {draftStatus === "restored" ? "이 브라우저에 저장된 임시 글을 불러왔어요."
+                  : draftStatus === "saved" ? "이 브라우저에 임시 저장했어요."
+                  : "이 브라우저에 임시 저장할 수 없어요."}
+              </p>
+              {hasDraft && <button type="button" disabled={isUploading || isSaving} className="rounded px-2 py-1 font-semibold text-gray-700 underline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 dark:text-gray-300" onClick={discardDraft}>임시 글 삭제</button>}
+            </div>
+          )}
+          {isUpdate && updateLoadState === "error" && (
+            <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-300">
+              수정할 게시글을 불러오지 못했습니다.
+              <button type="button" className="ml-3 underline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setUpdateAttempt((attempt) => attempt + 1)}>다시 시도</button>
+            </p>
+          )}
           <select
+            disabled={isSaving || isDraftLoading || isUpdateLoading}
             value={category}
             onChange={(event) => setCategory(event.target.value)}
             className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm font-semibold outline-none dark:border-gray-700 dark:bg-[#1f232b]"
@@ -149,12 +231,14 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
               ))}
           </select>
           <input
+            disabled={isSaving || isDraftLoading || isUpdateLoading}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             className="h-11 w-full rounded-md border border-gray-200 bg-gray-50 px-3 text-sm font-semibold outline-none focus:border-orange-300 dark:border-gray-700 dark:bg-[#1f232b]"
             placeholder="제목"
           />
-          <CommunityTiptapEditor
+          {!isDraftLoading && <CommunityTiptapEditor
+            key={draftKey ?? postId}
             value={contents}
             onChange={setContents}
             onUploadImage={async (file) => {
@@ -165,11 +249,10 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
               setError(null);
               return uploadCommunityImage(file);
             }}
-            disabled={status === "loading" || isSaving}
+            disabled={status === "loading" || isSaving || isDraftLoading || isUpdateLoading}
             isUploading={isUploading}
             onUploadStateChange={setIsUploading}
-            onError={setError}
-          />
+          />}
           {error ? <p className="text-sm font-semibold text-red-500">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <button
@@ -181,7 +264,7 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
             </button>
             <button
               type="submit"
-              disabled={isSaving || isUploading || status === "loading"}
+              disabled={isSaving || isUploading || isDraftLoading || isUpdateLoading || status === "loading"}
               className="h-10 rounded-md bg-orange-500 px-5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isUploading ? "이미지 업로드 중" : isSaving ? "저장 중" : "저장"}

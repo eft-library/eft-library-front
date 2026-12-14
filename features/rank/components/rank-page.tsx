@@ -4,7 +4,11 @@ import { SeasonSelect } from "@/features/price/components/season-select";
 import { usePriceSeason } from "@/features/price/hooks/use-price-season";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
+import { getPriceMode, priceModeParam } from "@/features/price/url-filters";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 
@@ -306,13 +310,16 @@ export function RankPage({ locale }: { locale: Locale }) {
       : locale === "ja"
         ? "シーズン PVP"
         : "Season PVP";
-  const [priceType, setPriceType] = useState<"pvp" | "pve" | "pvp-season">(
-    "pvp",
-  );
-  const [searchWord, setSearchWord] = useState("");
-  const [selectedCategoryGroups, setSelectedCategoryGroups] = useState<string[]>([
-    ...defaultRankCategories,
-  ]);
+  const params = useSearchParams();
+  const priceType = getPriceMode(params.get("mode"));
+  const setPriceType = (mode: typeof priceType) => replaceQueryParams({ mode: priceModeParam(mode) });
+  const [searchWord, setSearchWord] = useListSearchQuery();
+  const categoryParam = params.get("categories");
+  const selectedCategoryGroups = useMemo<readonly string[]>(() => {
+    const requested = new Set(categoryParam?.split(","));
+    const valid = rankCategoryGroups.filter(({ value }) => requested.has(value)).map(({ value }) => value);
+    return valid.length ? valid : defaultRankCategories;
+  }, [categoryParam]);
   const selectedCategories = useMemo(
     () =>
       Array.from(
@@ -325,7 +332,7 @@ export function RankPage({ locale }: { locale: Locale }) {
     [selectedCategoryGroups],
   );
 
-  const { data, isError, isFetching, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: [
       "price-top",
       priceType === "pvp-season" ? (season.seasonId ?? "current") : "standard",
@@ -442,17 +449,16 @@ export function RankPage({ locale }: { locale: Locale }) {
                   <button
                     type="button"
                     key={category.value}
-                    onClick={() =>
-                      setSelectedCategoryGroups((current) => {
-                        if (current.includes(category.value)) {
-                          return current.length === 1
-                            ? current
-                            : current.filter((value) => value !== category.value);
-                        }
-
-                        return [...current, category.value];
-                      })
-                    }
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      if (isSelected && selectedCategoryGroups.length === 1) return;
+                      const next = isSelected
+                        ? selectedCategoryGroups.filter((value) => value !== category.value)
+                        : [...selectedCategoryGroups, category.value];
+                      const isDefault = next.length === defaultRankCategories.length &&
+                        defaultRankCategories.every((value) => next.includes(value));
+                      replaceQueryParams({ categories: isDefault ? null : next.join(",") });
+                    }}
                     className={`rounded-full border px-3 py-2 text-xs font-bold transition ${
                       isSelected
                         ? "border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-400/50 dark:bg-orange-400/10 dark:text-orange-300"
@@ -472,6 +478,9 @@ export function RankPage({ locale }: { locale: Locale }) {
         {isError ? (
           <section className="rounded-lg border border-amber-300 bg-amber-50 px-6 py-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
             {copy.error}
+            <button type="button" disabled={isFetching} onClick={() => void refetch()} className="ml-3 font-semibold underline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+              {locale === "ko" ? "다시 시도" : locale === "ja" ? "再試行" : "Retry"}
+            </button>
           </section>
         ) : null}
 

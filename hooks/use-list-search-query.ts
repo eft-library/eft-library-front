@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 
 export function useListSearchQuery() {
   const urlQuery = useSearchParams().get("q") ?? "";
@@ -16,12 +17,7 @@ export function useListSearchQuery() {
 
   function updateQuery(value: string) {
     setQuery(value);
-    const url = new URL(window.location.href);
-    if (value) url.searchParams.set("q", value);
-    else url.searchParams.delete("q");
-    if (url.href !== window.location.href) {
-      window.history.replaceState(null, "", url);
-    }
+    replaceQueryParams({ q: value });
   }
 
   return [query, updateQuery] as const;
