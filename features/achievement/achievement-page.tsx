@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
 import { Check, ChevronLeft, ChevronRight, EyeOff, Link2, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -225,7 +226,20 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
       <p aria-live="polite" className="text-xs text-gray-600 dark:text-gray-300">{filtered.length}{t.results}</p>
     </div>
     <div id="achievement-results" role="tabpanel" aria-labelledby={`achievement-topic-${filters.topic}`} className="space-y-5">
-      {!filtered.length && <p className={cardBase}>{t.empty}</p>}
+      {!filtered.length && (
+        <div className={cardBase}>
+          <p>{t.empty}</p>
+          {achievements.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {filters.q.trim() && <ClearFilterButton locale={locale} value={filters.q.trim()} onClear={() => writeFilters({ q: "" })} />}
+              {filters.topic !== "all" && <ClearFilterButton locale={locale} label={t.categories[topics.indexOf(filters.topic)]} onClear={() => writeFilters({ topic: "all" })} />}
+              {filters.rarity !== "all" && <ClearFilterButton locale={locale} label={t.rarityLabels[rarities.indexOf(filters.rarity)]} onClear={() => writeFilters({ rarity: "all" })} />}
+              {filters.rewards && <ClearFilterButton locale={locale} label={t.rewardsOnly} onClear={() => writeFilters({ rewards: false })} />}
+              {filters.incomplete && <ClearFilterButton locale={locale} label={t.incomplete} onClear={() => writeFilters({ incomplete: false })} />}
+            </div>
+          )}
+        </div>
+      )}
       {filters.sort === "topic" ? groups.map(({ topic, items }, index) => <section key={topic} className="space-y-3">
         {index === 1 && <HorizontalAdBanner className={adClass} placement="content" />}
         <div><h2 className="text-lg font-bold">{t.categories[topics.indexOf(topic)]} <span className="text-sm text-gray-600 dark:text-gray-300">{items.length}</span></h2>

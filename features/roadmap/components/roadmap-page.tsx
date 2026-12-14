@@ -1,5 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 
 import Image from "next/image";
@@ -398,11 +402,14 @@ function RoadmapCanvas({
   const { data: session } = useSession();
   const accessToken = session?.accessToken;
   const { fitView, fitBounds } = useReactFlow();
-  const [tabState, setTabState] = useState("all");
-  const [onlyKappa, setOnlyKappa] = useState(false);
+  const params = useSearchParams();
+  const requestedTrader = params.get("trader");
+  const activeTrader = roadmap.node_info.find(({ id }) => id === requestedTrader);
+  const tabState = activeTrader?.id ?? "all";
+  const onlyKappa = params.get("kappa") === "1";
   const [selectedAffinityTypes, setSelectedAffinityTypes] = useState<QuestAffinityType[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useListSearchQuery();
   const [searchIndex, setSearchIndex] = useState(0);
   const { notice, showNotice } = useTransientNotice();
   const [progressData, setProgressData] = useState<ProgressItemResponse | null>(null);
@@ -567,7 +574,7 @@ function RoadmapCanvas({
 
   useEffect(() => {
     setSearchIndex(0);
-  }, [searchQuery]);
+  }, [onlyKappa, searchQuery, tabState]);
 
   async function handleSave() {
     if (!accessToken) {
@@ -611,27 +618,27 @@ function RoadmapCanvas({
     }
   }
 
+  const searchTerm = searchQuery.trim().toLowerCase();
+  const searchMatches = useMemo(() => {
+    if (!searchTerm) return [];
+    return flowNodes.filter(
+      (node) =>
+        !node.data.hiddenByKappa &&
+        [node.data.name_en, node.data.name_ko, node.data.name_ja].some((name) =>
+          name.toLowerCase().includes(searchTerm),
+        ),
+    );
+  }, [flowNodes, searchTerm]);
+
   function handleSearch() {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) {
+    if (!searchTerm) {
       showNotice(copy.inputWord);
       return;
     }
 
-    const matches = flowNodes.filter(
-      (node) =>
-        !node.data.hiddenByKappa &&
-        [node.data.name_en, node.data.name_ko, node.data.name_ja].some((name) =>
-          name.toLowerCase().includes(query),
-        ),
-    );
+    if (!searchMatches.length) return;
 
-    if (!matches.length) {
-      showNotice(copy.notFound);
-      return;
-    }
-
-    const target = matches[searchIndex % matches.length];
+    const target = searchMatches[searchIndex % searchMatches.length];
     setSearchIndex((current) => current + 1);
     fitBounds({ x: target.position.x, y: target.position.y, width: 300, height: 220 });
   }
@@ -653,7 +660,7 @@ function RoadmapCanvas({
   }
 
   function handleTraderChange(value: string) {
-    setTabState(value);
+    replaceQueryParams({ trader: value === "all" ? null : value });
   }
 
   function handleAffinityToggle(affinityType: QuestAffinityType) {
@@ -693,12 +700,30 @@ function RoadmapCanvas({
           onSearch={handleSearch}
           onSave={handleSave}
           onSelectAll={handleSelectAll}
-          onToggleKappa={() => setOnlyKappa((current) => !current)}
+          onToggleKappa={() => replaceQueryParams({ kappa: onlyKappa ? null : "1" })}
           onToggleAffinity={handleAffinityToggle}
           onClearAffinity={() => setSelectedAffinityTypes([])}
           onUnselectAll={handleUnselectAll}
           setSearchQuery={setSearchQuery}
         />
+
+        {searchTerm && flowNodes.length > 0 && !searchMatches.length ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+            <p role="status">{copy.notFound}</p>
+            <ClearFilterButton locale={locale} value={searchQuery.trim()} onClear={() => setSearchQuery("")} />
+            {activeTrader ? (
+              <ClearFilterButton
+                locale={locale}
+                label={copy.selectTrader}
+                value={getLocalizedName(activeTrader, locale)}
+                onClear={() => handleTraderChange("all")}
+              />
+            ) : null}
+            {onlyKappa ? (
+              <ClearFilterButton locale={locale} label={copy.kappaFilter} onClear={() => replaceQueryParams({ kappa: null })} />
+            ) : null}
+          </div>
+        ) : null}
 
         <StatsPanel copy={copy} onlyKappa={onlyKappa} stats={stats} />
 
@@ -910,6 +935,8 @@ function ControlPanel({
         <div className="relative min-w-0 flex-1 lg:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
+            type="search"
+            aria-label={copy.searchPlaceholder}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={(event) => {

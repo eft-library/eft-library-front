@@ -32,11 +32,13 @@ export async function generateMetadata({
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string | string[]; q?: string | string[] }>;
 }) {
   await connection();
-  const { id } = await params;
+  const [{ id }, listSearch] = await Promise.all([params, searchParams]);
 
-  return <InformationDetailRoute slug="notice" informationId={id} />;
+  return <InformationDetailRoute slug="notice" informationId={id} listSearch={listSearch} />;
 }

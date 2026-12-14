@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
 import Link from "next/link";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
@@ -290,6 +291,11 @@ export function ItemListPage({
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {labels.noResultsLabel}
             </p>
+            {items.length > 0 && deferredQuery.trim() ? (
+              <div className="mt-3">
+                <ClearFilterButton locale={labels.locale} value={deferredQuery.trim()} onClear={() => setQuery("")} />
+              </div>
+            ) : null}
           </section>
         )}
       </div>

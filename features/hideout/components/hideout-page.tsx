@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { useEffect, useMemo, useState } from "react";
 
 import { getStationSVG } from "@/assets/hideout/hideoutSvg";
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
@@ -28,6 +30,8 @@ import {
   saveHideoutStationItems,
   saveHideoutStations,
 } from "@/features/hideout/api";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 import type { Locale } from "@/i18n/config";
 import { getLocalizedName } from "@/lib/utils/localized-text";
 import type {
@@ -124,6 +128,13 @@ function StationIcon({
   return <Hammer className="h-8 w-8" style={{ color }} />;
 }
 
+function getStationHref(station: string, search: string) {
+  const params = new URLSearchParams(search);
+  params.delete("tab");
+  const query = params.toString();
+  return query ? `/hideout/${station}?${query}` : `/hideout/${station}`;
+}
+
 function StationSelector({
   selectedStation,
   stations,
@@ -155,12 +166,15 @@ function StationSelector({
   isAuthenticated: boolean;
   onChangeAllItem: (item: HideoutAllItemRequirement, count: number) => void;
 }) {
+  const stationSearch = useSearchParams().toString();
+
   return (
     <section className="rounded-lg border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-700/40 dark:bg-[#20252d]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-slate-700/50 dark:bg-[#171b21]">
           <button
             type="button"
+            aria-pressed={tabState === "station"}
             onClick={() => onTabChange("station")}
             className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
               tabState === "station"
@@ -172,6 +186,7 @@ function StationSelector({
           </button>
           <button
             type="button"
+            aria-pressed={tabState === "items"}
             onClick={() => onTabChange("items")}
             className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
               tabState === "items"
@@ -183,6 +198,7 @@ function StationSelector({
           </button>
           <button
             type="button"
+            aria-pressed={tabState === "all-items"}
             onClick={() => onTabChange("all-items")}
             className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
               tabState === "all-items"
@@ -212,7 +228,7 @@ function StationSelector({
               return (
                 <Link
                   key={station.id}
-                  href={`/hideout/${station.normalized_name}`}
+                  href={getStationHref(station.normalized_name, stationSearch)}
                   className={`group relative flex min-h-[116px] flex-col items-center justify-center rounded-lg border px-2 py-3 text-center transition ${
                     isSelected
                       ? "border-blue-300 bg-blue-50 text-blue-900 shadow-sm hover:bg-blue-100 dark:border-[#3498DB] dark:bg-[#1A2533] dark:text-white"
@@ -391,18 +407,13 @@ function AllItemsPanel({
   isAuthenticated: boolean;
   onChangeItem: (item: HideoutAllItemRequirement, count: number) => void;
 }) {
-  const [quantityMode, setQuantityMode] = useState<"remaining" | "total">(
-    isAuthenticated ? "remaining" : "total",
-  );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [inRaidOnly, setInRaidOnly] = useState(false);
-  const [missingOnly, setMissingOnly] = useState(false);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setQuantityMode("total");
-    }
-  }, [isAuthenticated]);
+  const [searchQuery, setSearchQuery] = useListSearchQuery();
+  const searchParams = useSearchParams();
+  const quantityMode = isAuthenticated && searchParams.get("quantity") !== "total"
+    ? "remaining"
+    : "total";
+  const inRaidOnly = searchParams.get("inRaid") === "1";
+  const missingOnly = searchParams.get("missing") === "1";
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
@@ -472,7 +483,7 @@ function AllItemsPanel({
           <div className="inline-flex rounded-md bg-gray-100 p-1 dark:bg-[#171b21]">
             <button
               type="button"
-              onClick={() => setQuantityMode("remaining")}
+              onClick={() => replaceQueryParams({ quantity: null })}
               disabled={!isAuthenticated}
               className={`rounded px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                 quantityMode === "remaining"
@@ -484,7 +495,7 @@ function AllItemsPanel({
             </button>
             <button
               type="button"
-              onClick={() => setQuantityMode("total")}
+              onClick={() => replaceQueryParams({ quantity: "total" })}
               className={`rounded px-3 py-1.5 text-xs font-semibold transition ${
                 quantityMode === "total"
                   ? "bg-blue-600 text-white"
@@ -500,6 +511,7 @@ function AllItemsPanel({
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
+              aria-label="아이템 검색"
               placeholder="아이템 검색"
               className="h-9 w-full rounded-md border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-blue-400 dark:border-slate-700 dark:bg-[#171b21] dark:text-white"
             />
@@ -510,7 +522,7 @@ function AllItemsPanel({
             <input
               type="checkbox"
               checked={inRaidOnly}
-              onChange={(event) => setInRaidOnly(event.target.checked)}
+              onChange={(event) => replaceQueryParams({ inRaid: event.target.checked ? "1" : null })}
               className="accent-red-600"
             />
             인레이드만
@@ -519,7 +531,7 @@ function AllItemsPanel({
             <input
               type="checkbox"
               checked={missingOnly}
-              onChange={(event) => setMissingOnly(event.target.checked)}
+              onChange={(event) => replaceQueryParams({ missing: event.target.checked ? "1" : null })}
               className="accent-orange-600"
             />
             부족한 아이템만
@@ -630,7 +642,7 @@ function AllItemsPanel({
                 {entry.activeRequirements.map((requirement) => (
                   <Link
                     key={requirement.requirement_id}
-                    href={`/hideout/${requirement.station_normalized_name}`}
+                    href={getStationHref(requirement.station_normalized_name, searchParams.toString())}
                     className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-gray-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-[#20252d] dark:text-gray-200 dark:hover:border-orange-500"
                   >
                     {getLocalizedName(
@@ -658,7 +670,23 @@ function AllItemsPanel({
 
       {visibleItems.length === 0 ? (
         <div className="rounded-lg bg-gray-50 p-8 text-center text-sm text-gray-500 dark:bg-[#171b21] dark:text-gray-400">
-          조건에 맞는 필요 아이템이 없습니다.
+          <p>조건에 맞는 필요 아이템이 없습니다.</p>
+          {items.length > 0 ? (
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {searchQuery.trim() ? (
+                <ClearFilterButton locale={locale} value={searchQuery.trim()} onClear={() => setSearchQuery("")} />
+              ) : null}
+              {inRaidOnly ? (
+                <ClearFilterButton locale={locale} label="인레이드만 해제" onClear={() => replaceQueryParams({ inRaid: null })} />
+              ) : null}
+              {missingOnly ? (
+                <ClearFilterButton locale={locale} label="부족한 아이템만 해제" onClear={() => replaceQueryParams({ missing: null })} />
+              ) : null}
+              {quantityMode === "remaining" ? (
+                <ClearFilterButton locale={locale} label="전체 요구량 보기" onClear={() => replaceQueryParams({ quantity: "total" })} />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -1085,7 +1113,8 @@ export function HideoutPage({
   const [selectedLevelId, setSelectedLevelId] = useState(() =>
     getNextLevelId(hideout.levels, userHideout?.complete_list ?? []),
   );
-  const [stationTab, setStationTab] = useState<HideoutTab>("station");
+  const urlTab = useSearchParams().get("tab");
+  const stationTab = urlTab === "all-items" || urlTab === "items" ? urlTab : "station";
   const [notice, setNotice] = useState("");
   const [isSavingStation, setIsSavingStation] = useState(false);
   const [isSavingItems, setIsSavingItems] = useState(false);
@@ -1099,7 +1128,6 @@ export function HideoutPage({
 
     const nextLevelId = getNextLevelId(hideout.levels, completeList);
     setSelectedLevelId(nextLevelId);
-    setStationTab((current) => (current === "all-items" ? current : "station"));
   }, [completeList, hideout.levels, selectedLevelId]);
 
   useEffect(() => {
@@ -1373,7 +1401,7 @@ export function HideoutPage({
               stations={stations}
               completeList={completeList}
               tabState={stationTab}
-              onTabChange={setStationTab}
+              onTabChange={(tab) => replaceQueryParams({ tab: tab === "station" ? null : tab })}
               itemRequirements={itemRequirements}
               userItemMap={userItemMap}
               locale={locale}

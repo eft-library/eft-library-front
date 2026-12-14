@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { useDeferredValue, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -473,7 +474,12 @@ export function QuestListPage({
             })
           ) : (
             <div className="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
-              {copy.noResults}
+              <p>{copy.noResults}</p>
+              {data.quest_list.length > 0 && deferredQuery.trim().length >= 2 ? (
+                <div className="mt-3">
+                  <ClearFilterButton locale={locale} value={deferredQuery.trim()} onClear={() => setQuery("")} />
+                </div>
+              ) : null}
             </div>
           )}
         </section>

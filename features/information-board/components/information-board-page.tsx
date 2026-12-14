@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { getInformationBoardDisplayTitle } from "@/features/information-board/config";
+import { buildInformationHref } from "@/features/information-board/navigation";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import type { Locale } from "@/i18n/config";
 import type { InformationListResponse } from "@/types/api/news";
@@ -25,15 +26,6 @@ interface InformationBoardPageProps {
     previousLabel: string;
     nextLabel: string;
   };
-}
-
-function buildPageHref(path: string, page: number, query: string) {
-  const params = new URLSearchParams();
-  if (page > 1) params.set("page", String(page));
-  if (query) params.set("q", query);
-
-  const search = params.toString();
-  return search ? `/${path}?${search}` : `/${path}`;
 }
 
 function getPaginationItems(currentPage: number, maxPages: number) {
@@ -116,6 +108,7 @@ export function InformationBoardPage({
           boardPath={boardPath}
           displayTitle={displayTitle}
           posts={board.data}
+          page={board.current_page}
           locale={locale}
           noPostsLabel={labels.noPostsLabel}
           query={query}
@@ -133,7 +126,7 @@ export function InformationBoardPage({
           <div className="flex flex-wrap items-center justify-center gap-2">
             {hasPreviousPage ? (
               <Link
-                href={buildPageHref(boardPath, board.current_page - 1, query)}
+                href={buildInformationHref(boardPath, board.current_page - 1, query)}
                 className="inline-flex h-9 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-bold text-gray-700 transition hover:border-orange-300 hover:text-orange-500 dark:border-[#2f3742] dark:bg-[#20242b] dark:text-gray-200 dark:hover:border-orange-500 dark:hover:text-orange-300"
               >
                 {labels.previousLabel}
@@ -151,7 +144,7 @@ export function InformationBoardPage({
               ) : (
                 <Link
                   key={item}
-                  href={buildPageHref(boardPath, item, query)}
+                  href={buildInformationHref(boardPath, item, query)}
                   aria-current={
                     item === board.current_page ? "page" : undefined
                   }
@@ -168,7 +161,7 @@ export function InformationBoardPage({
 
             {hasNextPage ? (
               <Link
-                href={buildPageHref(boardPath, board.current_page + 1, query)}
+                href={buildInformationHref(boardPath, board.current_page + 1, query)}
                 className="inline-flex h-9 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-bold text-gray-700 transition hover:border-orange-300 hover:text-orange-500 dark:border-[#2f3742] dark:bg-[#20242b] dark:text-gray-200 dark:hover:border-orange-500 dark:hover:text-orange-300"
               >
                 {labels.nextLabel}

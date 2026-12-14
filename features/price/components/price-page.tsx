@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { SeasonSelect } from "./season-select";
 import { usePriceSeason } from "../hooks/use-price-season";
 import Image from "next/image";
@@ -532,9 +533,17 @@ export function PricePage({ locale }: { locale: Locale }) {
                   );
                 })
               ) : !isLoading && !isError ? (
-                <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                  {copy.noResults}
-                </p>
+                <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <p>{copy.noResults}</p>
+                  {searchWord.trim() ? (
+                    <div className="mt-3">
+                      <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => {
+                        setQuery("");
+                        replaceQueryParams({ q: null, page: null });
+                      }} />
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
             </div>
 

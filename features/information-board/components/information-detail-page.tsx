@@ -5,12 +5,15 @@ import { RichHtmlImageViewer } from "@/components/shared/rich-html-image-viewer"
 import { formatIsoDateTime } from "@/lib/utils/date-time";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
 import { getInformationBoardDisplayTitle } from "@/features/information-board/config";
+import { buildInformationHref } from "@/features/information-board/navigation";
 import type { Locale } from "@/i18n/config";
 import type { InformationDetailResponse } from "@/types/api/news";
 
 interface InformationDetailPageProps {
   boardPath: string;
   boardTitle: string;
+  listPage: number;
+  listQuery: string;
   detail: InformationDetailResponse;
   locale: Locale;
   labels: {
@@ -23,6 +26,8 @@ interface InformationDetailPageProps {
 export function InformationDetailPage({
   boardPath,
   boardTitle,
+  listPage,
+  listQuery,
   detail,
   locale,
   labels,
@@ -48,7 +53,7 @@ export function InformationDetailPage({
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-8 sm:px-6 lg:px-8">
         <div>
           <Link
-            href={`/${boardPath}`}
+            href={buildInformationHref(boardPath, listPage, listQuery)}
             className="inline-flex items-center gap-2 text-sm font-bold text-gray-600 transition hover:text-orange-500 dark:text-gray-300 dark:hover:text-orange-300"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -98,7 +103,7 @@ export function InformationDetailPage({
                 return (
                   <Link
                     key={post.id}
-                    href={`/${boardPath}/detail/${post.id}`}
+                    href={buildInformationHref(`${boardPath}/detail/${post.id}`, listPage, listQuery)}
                     className={`grid gap-2 py-3 text-sm transition sm:grid-cols-[1fr_auto] ${
                       post.id === detail.information.id
                         ? "text-orange-600 dark:text-orange-300"

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { SeasonSelect } from "@/features/price/components/season-select";
 import { usePriceSeason } from "@/features/price/hooks/use-price-season";
 import Image from "next/image";
@@ -501,7 +502,20 @@ export function RankPage({ locale }: { locale: Locale }) {
           </section>
         ) : (
           <section className="rounded-lg border border-gray-200 bg-white px-6 py-8 text-sm shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
-            {copy.empty}
+            <p>{copy.empty}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {searchWord.trim() ? (
+                <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => setSearchWord("")} />
+              ) : null}
+              {data && selectedCategoryGroups.length < rankCategoryGroups.length ? (
+                <ClearFilterButton
+                  locale={locale}
+                  label={{ ko: "모든 카테고리 보기", en: "Show all categories", ja: "全カテゴリを表示" }[locale]}
+                  value={rankCategoryGroups.filter(({ value }) => selectedCategoryGroups.includes(value)).map(({ label }) => label).join(", ")}
+                  onClear={() => replaceQueryParams({ categories: rankCategoryGroups.map(({ value }) => value).join(",") })}
+                />
+              ) : null}
+            </div>
           </section>
         )}
 

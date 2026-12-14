@@ -1,9 +1,11 @@
 "use client";
 
+import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { useMemo } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 
+import { buildInformationHref } from "@/features/information-board/navigation";
 import type { Locale } from "@/i18n/config";
 import { formatIsoDateTime } from "@/lib/utils/date-time";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
@@ -13,6 +15,7 @@ interface InformationBoardListProps {
   boardPath: string;
   displayTitle: string;
   posts: InformationPreview[];
+  page: number;
   locale: Locale;
   noPostsLabel: string;
   query: string;
@@ -56,6 +59,7 @@ export function InformationBoardList({
   boardPath,
   displayTitle,
   posts,
+  page,
   locale,
   noPostsLabel,
   query,
@@ -104,7 +108,7 @@ export function InformationBoardList({
           {filteredItems.map(({ post, title, previewText }) => (
             <Link
               key={post.id}
-              href={`/${boardPath}/detail/${post.id}`}
+              href={buildInformationHref(`${boardPath}/detail/${post.id}`, page, query)}
               className="group grid gap-4 border-b border-gray-100 px-5 py-5 transition last:border-b-0 hover:bg-orange-50/40 dark:border-[#2a3038] dark:hover:bg-[#20242b] md:grid-cols-[92px_1fr_180px]"
             >
               <div className="flex items-start md:items-center md:justify-center">
@@ -132,6 +136,11 @@ export function InformationBoardList({
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {noPostsLabel}
           </p>
+          {posts.length > 0 && isFiltering ? (
+            <div className="mt-3">
+              <ClearFilterButton locale={locale} value={query.trim()} onClear={() => onQueryChange("")} />
+            </div>
+          ) : null}
         </section>
       )}
     </>
