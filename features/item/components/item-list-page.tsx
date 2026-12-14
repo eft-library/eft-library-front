@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
+import { useDeferredValue, useMemo } from "react";
 import { Search } from "lucide-react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
@@ -114,7 +115,7 @@ export function ItemListPage({
   items,
   labels,
 }: ItemListPageProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useListSearchQuery();
   const deferredQuery = useDeferredValue(query);
 
   const filteredItems = useMemo(() => {
@@ -167,7 +168,7 @@ export function ItemListPage({
               return (
                 <Link
                   key={tab.slug}
-                  href={tab.href}
+                  href={query ? { pathname: tab.href, query: { q: query } } : tab.href}
                   className={cn(
                     "shrink-0 rounded-md border px-3 py-2 text-sm font-bold transition",
                     isActive

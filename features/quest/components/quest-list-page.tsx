@@ -1,8 +1,9 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { MapPin, Search, Skull } from "lucide-react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
@@ -291,7 +292,7 @@ export function QuestListPage({
   locale: Locale;
 }) {
   const copy = copyByLocale[locale];
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useListSearchQuery();
   const deferredQuery = useDeferredValue(query);
 
   const filteredQuests = useMemo(() => {
@@ -327,7 +328,7 @@ export function QuestListPage({
               return (
                 <Link
                   key={trader.id}
-                  href={`/quest/${trader.normalized_name}`}
+                  href={{ pathname: `/quest/${trader.normalized_name}`, query: query ? { q: query } : undefined }}
                   className={`group flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border p-3 text-center shadow-sm transition sm:min-h-40 sm:gap-4 sm:p-4 ${
                     trader.normalized_name === traderId
                       ? "border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-400/50 dark:bg-orange-400/10 dark:text-orange-300"
