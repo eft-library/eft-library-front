@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { copy } from "./copy";
 import { modes, parseProfile, type Mode, type Profile } from "./profile";
 
-export const actionClass = "rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+export const actionClass = "rounded-lg border border-line bg-surface px-3 py-2 text-sm font-bold hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
 export function ModePicker({ locale, mode, onChange, name }: { locale: Locale; mode: Mode; onChange: (mode: Mode) => void; name: string }) {
   const t = copy[locale];
@@ -54,7 +54,7 @@ export function ProfileDialog({ dialog, locale, active, ids, profiles, onImport,
     }
   }
 
-  return <dialog ref={dialog} onClose={onClose} aria-labelledby="achievement-import-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,600px)] overflow-auto rounded-2xl border border-line bg-surface text-foreground shadow-xl backdrop:bg-black/60">
+  return <dialog ref={dialog} onClose={onClose} aria-labelledby="achievement-import-title" className="fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,600px)] overflow-auto rounded-2xl border border-line bg-surface font-medium text-foreground shadow-xl backdrop:bg-black/60">
     <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
       <h2 id="achievement-import-title" className="text-lg font-bold">{t.profile}</h2>
       <form method="dialog"><button className={actionClass}>{t.close}</button></form>
@@ -64,7 +64,7 @@ export function ProfileDialog({ dialog, locale, active, ids, profiles, onImport,
         <li className="pl-1"><h3 className="mb-2 font-bold">{t.mode}</h3><ModePicker locale={locale} mode={mode} onChange={setMode} name="import-mode" /></li>
         <li className="pl-1"><label className="mb-2 block font-bold" htmlFor="achievement-nickname">{t.nickname}</label>
           <div className="flex flex-wrap items-center gap-2">
-            <input id="achievement-nickname" value={name} maxLength={32} onChange={(event) => setName(event.target.value)} aria-invalid={!!player && !validName} className={`${actionClass} min-w-36 flex-1 font-normal`} />
+            <input id="achievement-nickname" value={name} maxLength={32} onChange={(event) => setName(event.target.value)} aria-invalid={!!player && !validName} className={`${actionClass} min-w-36 flex-1 font-medium`} />
             {validName ? <a href={`https://tarkov.dev/players/${mode}/${encodeURIComponent(player)}`} target="_blank" rel="noopener noreferrer" className={actionClass}>{t.open}</a>
               : <button type="button" disabled className={actionClass}>{t.open}</button>}
           </div>

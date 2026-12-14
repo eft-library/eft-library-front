@@ -508,7 +508,7 @@ function ObjectiveCard({
               " "
             ) : null}
             {objective.count ? (
-              <span className="font-normal">
+              <span className="font-medium">
                 x{objective.count.toLocaleString()}
               </span>
             ) : null}

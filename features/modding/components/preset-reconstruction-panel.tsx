@@ -142,7 +142,7 @@ export function PresetReconstructionPanel({
                         onChange={() => setSelected(index)}
                       />
                       {b.t("배치 후보", "Layout", "配置候補")} {index + 1}
-                      <span className="text-sm font-normal">
+                      <span className="text-sm font-medium">
                         · {tree.nodes.length}{" "}
                         {b.t("개 파츠", "parts", "パーツ")}
                       </span>

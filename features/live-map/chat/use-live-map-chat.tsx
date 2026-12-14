@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useLiveMapPanel } from "../components/live-map-panel-state";
 import { useSession } from "next-auth/react";
 import { getSessionQuietly } from "@/lib/auth/client-session";
 import { recoverAuthentication, rejectAuthentication } from "@/lib/auth/auth-recovery";
@@ -51,7 +52,7 @@ function useLiveMapChatState() {
   const enabled = recovery !== "reauthentication-required" && (status !== "loading" || Boolean(token)) && session?.error !== "ReauthenticationRequired" && session?.error !== "UserNotRegistered" &&
     !(session?.error === "AccessTokenRefreshUnavailable" && !token);
   const account = session?.userInfo?.email ?? session?.user?.email;
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useLiveMapPanel("recruitment");
   const [view, setView] = useState<LiveMapChatRealtimeView>({
     connection: "auth-required",
     outgoing: [],
@@ -105,7 +106,7 @@ function useLiveMapChatState() {
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [account, token, enabled]);
+  }, [account, token, enabled, setOpen]);
 
   const refreshStatus = useCallback(async () => {
     if (!enabled || !token) return;

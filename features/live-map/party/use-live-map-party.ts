@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLiveMapPanel } from "../components/live-map-panel-state";
 import { useSession } from "next-auth/react";
 import { getSessionQuietly } from "@/lib/auth/client-session";
 import { recoverAuthentication, rejectAuthentication } from "@/lib/auth/auth-recovery";
@@ -44,7 +45,7 @@ function usePartySession() {
     scope: string;
     value: string;
   } | null>(null);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useLiveMapPanel("party");
   const [placing, setPlacing] = useState(false);
   const [point, setPoint] = useState<{
     floor_id: string;
@@ -195,7 +196,7 @@ function usePartySession() {
       window.removeEventListener("focus", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [reauthenticationRequired, roomId, account, token, roomScope, rememberRoom]);
+  }, [reauthenticationRequired, roomId, account, token, roomScope, rememberRoom, setOpen]);
 
   useEffect(() => {
     if (!retryAt) return;

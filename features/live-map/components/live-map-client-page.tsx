@@ -77,6 +77,7 @@ import type {
   LiveMapDrawingMode,
   LiveMapPopupImage,
 } from "./live-map-canvas";
+import { useLiveMapPanel } from "./live-map-panel-state";
 import { useLiveMapParty } from "../party/use-live-map-party";
 import { LiveMapPartyPanel } from "../party/live-map-party-panel";
 import { LiveMapChatPanel } from "../chat/live-map-chat-panel";
@@ -535,7 +536,7 @@ export function LiveMapClientPage({
   const [isDrawingToolbarOpen, setIsDrawingToolbarOpen] = useState(false);
   const [isClearDrawingConfirmOpen, setIsClearDrawingConfirmOpen] =
     useState(false);
-  const [isViewSettingsOpen, setIsViewSettingsOpen] = useState(false);
+  const { open: isViewSettingsOpen, setOpen: setIsViewSettingsOpen } = useLiveMapPanel("view-settings");
   const mapToolbarRef = useRef<HTMLDivElement | null>(null);
   const [drawingMode, setDrawingMode] = useState<LiveMapDrawingMode>("hand");
   const [undoDrawingRequest, setUndoDrawingRequest] = useState(0);
@@ -665,6 +666,8 @@ export function LiveMapClientPage({
     };
   }, []);
 
+  useEffect(() => () => setIsViewSettingsOpen(false), [setIsViewSettingsOpen]);
+
   useEffect(() => {
     if (!isViewSettingsOpen) {
       return;
@@ -691,7 +694,7 @@ export function LiveMapClientPage({
       window.removeEventListener("mousedown", closeSettings);
       window.removeEventListener("keydown", closeSettings);
     };
-  }, [isViewSettingsOpen]);
+  }, [isViewSettingsOpen, setIsViewSettingsOpen]);
 
   useEffect(() => {
     if (!isClearDrawingConfirmOpen) {
@@ -3461,7 +3464,7 @@ export function LiveMapClientPage({
                   setIsBtrPanelCollapsed(true);
                   setIsDrawingToolbarOpen(false);
                   setDrawingMode("hand");
-                  setIsViewSettingsOpen((value) => !value);
+                  setIsViewSettingsOpen(!isViewSettingsOpen);
                 }}
                 className={cn(
                   "inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs font-black shadow-lg backdrop-blur transition focus:outline-none focus:ring-2 focus:ring-orange-400",

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Check, ChevronLeft, ChevronRight, Link2, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, EyeOff, Link2, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import type { Locale } from "@/i18n/config";
@@ -60,7 +60,7 @@ function matches(item: Achievement, filters: Filters, completed: Set<string>) {
 }
 
 export function AchievementPage({ achievements, locale }: { achievements: Achievement[] | null; locale: Locale }) {
-  if (!achievements) return <main className="mx-auto max-w-7xl px-4 py-8"><h1 className="mb-4 text-3xl font-extrabold">{copy[locale].title}</h1><p role="status">{copy[locale].unavailable}</p></main>;
+  if (!achievements) return <main className="mx-auto max-w-7xl px-4 py-8 font-medium"><h1 className="mb-4 text-3xl font-black">{copy[locale].title}</h1><p role="status">{copy[locale].unavailable}</p></main>;
   return <AchievementList achievements={achievements} locale={locale} />;
 }
 
@@ -172,10 +172,10 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
   const stats = [achievements.length, ...rarities.map((rarity) => achievements.filter((item) => item.normalized_rarity === rarity).length), achievements.filter((item) => item.hidden).length];
   const renderCards = (items: Achievement[]) => <div className="grid gap-3 md:grid-cols-2">{items.map((item) => <AchievementCard key={item.id} item={item} locale={locale} checked={completed.has(item.id)} timestamp={profile?.done[item.id]} date={date} formatter={formatter} toggle={() => toggle(item.id)} ready={ready} />)}</div>;
 
-  return <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+  return <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 font-medium sm:px-6">
     <header className={cardBase}>
-      <h1 className="mb-4 text-3xl font-extrabold">{t.title}</h1>
-      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">{[t.all, ...t.rarityLabels, t.hidden].map((label, index) => <div key={label} className="rounded-lg bg-surface-elevated p-2 text-center"><dt className="text-xs font-semibold">{label}</dt><dd className="text-xl font-bold tabular-nums">{stats[index]}</dd></div>)}</dl>
+      <h1 className="mb-4 text-3xl font-black">{t.title}</h1>
+      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">{[t.all, ...t.rarityLabels, t.hidden].map((label, index) => <div key={label} className="rounded-lg bg-surface-elevated p-2 text-center"><dt className="text-xs font-bold">{label}</dt><dd className="text-xl font-extrabold tabular-nums">{stats[index]}</dd></div>)}</dl>
       <section className="mt-5 space-y-2 border-t border-line pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="mr-1 font-bold">{t.mine}</h2>
@@ -206,9 +206,21 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
             <span className="block rounded px-2 py-1 text-xs hover:bg-surface peer-checked:bg-surface peer-checked:font-bold peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-accent">{[t.all, ...t.rarityLabels][index]}</span>
           </label>)}
         </fieldset>
-        {(["rewards", "incomplete"] as const).map((key) => <button key={key} type="button" aria-pressed={filters[key]} onClick={() => writeFilters({ [key]: !filters[key] })} className={`${actionClass} ${filters[key] ? "border-orange-500 bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-100" : ""}`}>{filters[key] && "✓ "}{key === "rewards" ? t.rewardsOnly : t.incomplete}</button>)}
+        <button type="button" aria-pressed={filters.rewards} onClick={() => writeFilters({ rewards: !filters.rewards })}
+          className={`${actionClass} ${filters.rewards ? "border-orange-500 bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-100" : ""}`}>
+          {filters.rewards && "✓ "}{t.rewardsOnly}
+        </button>
         {Object.keys(defaults).some((key) => filters[key as keyof Filters] !== defaults[key as keyof Filters]) && <button type="button" className={actionClass} onClick={() => writeFilters(defaults)}>{t.reset}</button>}
         <SortMenu locale={locale} selected={filters.sort} choose={(sort) => writeFilters({ sort })} />
+        <div className="mt-1 w-full border-t border-line pt-2 lg:mt-0 lg:ml-auto lg:w-auto lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
+          <button type="button" aria-pressed={filters.incomplete} onClick={() => writeFilters({ incomplete: !filters.incomplete })}
+            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:focus-visible:outline-emerald-400 ${filters.incomplete
+              ? "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-300 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200"
+              : "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50"}`}>
+            {filters.incomplete ? <Check size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+            {t.incomplete}
+          </button>
+        </div>
       </div>
       <p aria-live="polite" className="text-xs text-gray-600 dark:text-gray-300">{filtered.length}{t.results}</p>
     </div>
@@ -223,7 +235,7 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
     </div>
     <section className={cardBase} aria-labelledby="achievement-faq-title">
       <h2 id="achievement-faq-title" className="mb-3 text-lg font-bold">{t.faqTitle}</h2>
-      <dl className="space-y-3">{faq[locale].map(([question, answer], index) => <div key={question}><dt className="font-semibold">{question}</dt><dd className="text-sm text-gray-600 dark:text-gray-300">{answer}{index === 0 && <> <button type="button" className="underline underline-offset-2" onClick={openImport}>{t.import}</button></>}</dd></div>)}</dl>
+      <dl className="space-y-3">{faq[locale].map(([question, answer], index) => <div key={question}><dt className="font-bold">{question}</dt><dd className="text-sm text-gray-600 dark:text-gray-300">{answer}{index === 0 && <> <button type="button" className="underline underline-offset-2" onClick={openImport}>{t.import}</button></>}</dd></div>)}</dl>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq[locale].map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })) }).replaceAll("<", "\\u003c") }} />
     </section>
     {dialogOpen && <ProfileDialog onClose={closeImport} dialog={dialog} locale={locale} active={progress.active} ids={ids} profiles={progress.profiles} onImport={importProfile} />}
@@ -257,7 +269,7 @@ function TopicTabs({ locale, selected, options, choose, count }: { locale: Local
           button?.focus({ preventScroll: true });
           button?.scrollIntoView({ block: "nearest", inline: "nearest" });
         }}
-        className={`shrink-0 whitespace-nowrap border-b-2 px-2 py-2 text-sm hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${topic === selected ? "border-orange-500 font-bold" : "border-transparent"}`}>
+        className={`shrink-0 whitespace-nowrap border-b-2 px-2 py-2 text-sm hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${topic === selected ? "border-orange-500 font-extrabold" : "border-transparent font-semibold"}`}>
         {topic === "all" ? t.all : t.categories[topics.indexOf(topic)]} <span className="text-xs tabular-nums">{count(topic)}</span>
       </button>)}
     </div>
@@ -312,7 +324,7 @@ function AchievementCard({ item, locale, checked, timestamp, date, formatter, to
     <header className="flex flex-wrap items-start gap-3">
       {item.image_link && <Image src={item.image_link} width={64} height={64} alt="" className={`size-16 rounded-lg border bg-surface-elevated object-contain ${rarityBorder[rarity] ?? "border-line"}`} />}
       <div className="min-w-32 flex-1">
-        <h3 className="font-bold"><a href={`#${encodeURIComponent(item.anchor_slug)}`} className="inline-flex items-center gap-1.5 hover:underline">{title}<Link2 size={14} aria-hidden="true" /></a></h3>
+        <h3 className="font-extrabold"><a href={`#${encodeURIComponent(item.anchor_slug)}`} className="inline-flex items-center gap-1.5 hover:underline">{title}<Link2 size={14} aria-hidden="true" /></a></h3>
         {item.name_en && title !== item.name_en && <p className="text-xs text-gray-600 dark:text-gray-300">{item.name_en}</p>}
         <div className="mt-1 flex flex-wrap gap-1">{tags.map((tag) => <span key={tag} className="rounded border border-line bg-surface-elevated px-1.5 py-0.5 text-xs">{tag}</span>)}</div>
       </div>

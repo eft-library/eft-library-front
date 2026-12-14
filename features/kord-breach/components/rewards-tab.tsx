@@ -126,7 +126,7 @@ function RewardCard({ reward, locale }: { reward: KordReward; locale: Locale }) 
     <div className="min-w-0 flex-1">{item.category && <p className="mb-1 text-[10px] font-bold tracking-wider text-gray-600 dark:text-gray-400">{item.category}</p>}
       <h4 className="break-words text-sm font-bold">{item.normalized_name ? <Link href={`/item/info/${encodeURIComponent(item.normalized_name)}`} className={`rounded hover:text-orange-700 dark:hover:text-orange-300 ${focus}`}>{name}</Link> : name}</h4>
       <div className="mt-2 space-y-2">
-        {!reward.unlock_conditions_known && <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{t.unknown}{groups.size > 0 && <span className="mt-1 block font-normal">{t.partial}</span>}</p>}
+        {!reward.unlock_conditions_known && <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{t.unknown}{groups.size > 0 && <span className="mt-1 block font-medium">{t.partial}</span>}</p>}
         {reward.unlock_conditions_known && groups.size === 0 && <p className="text-xs text-gray-600 dark:text-gray-400">{t.none}</p>}
         {[...groups].map(([group, conditions], groupIndex) => <div key={group} className="space-y-1.5">
           {groupIndex > 0 && <p className="text-xs font-bold text-orange-700 dark:text-orange-300">{t.or}</p>}

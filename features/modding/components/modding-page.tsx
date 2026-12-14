@@ -171,7 +171,7 @@ function Stat({
       <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">
         {number(value)}
         {value != null && unit && (
-          <span className="ml-1 text-sm font-normal text-foreground dark:text-white">
+          <span className="ml-1 text-sm font-medium text-foreground dark:text-white">
             {unit}
           </span>
         )}

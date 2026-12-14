@@ -564,7 +564,7 @@ export function LiveMapPartyPanel({
                 <div>
                   <h3 className="break-words font-bold">
                     {snapshot.room.name}{" "}
-                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                       #{snapshot.room.id.slice(0, 8)}
                     </span>
                   </h3>
@@ -959,7 +959,7 @@ export function LiveMapPartyPanel({
                                   target: "目標",
                                 }[marker.marker_type],
                               )}
-                              <span className="mt-1 block font-normal text-gray-500 dark:text-gray-400">
+                              <span className="mt-1 block font-medium text-gray-500 dark:text-gray-400">
                                 {author?.nickname ??
                                   t(
                                     "이전 참여자",
@@ -1011,7 +1011,7 @@ export function LiveMapPartyPanel({
         ref={buttonRef}
         type="button"
         aria-expanded={party.open}
-        onClick={() => { chat.setOpen(false); party.setOpen(!party.open); }}
+        onClick={() => party.setOpen(!party.open)}
         className="pointer-events-auto relative order-first mb-2 inline-flex h-9 w-[7.5rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-2 text-sm font-bold leading-none text-gray-800 shadow-lg transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-[#3a3d41] dark:bg-[#1f2124] dark:text-gray-100 dark:hover:bg-[#2a2d31]"
       >
         <Users className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
