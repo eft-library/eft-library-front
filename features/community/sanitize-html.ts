@@ -2,6 +2,17 @@ import sanitizeHtml from "sanitize-html";
 
 export function sanitizeCommunityHtml(html: string) {
   return sanitizeHtml(html, {
+    allowedSchemesByTag: { img: [...sanitizeHtml.defaults.allowedSchemes, "data"] },
+    transformTags: {
+      img(tagName, attribs) {
+        const src = attribs.src?.trim();
+        if (src && /^data:/i.test(src.replace(/[\x00-\x20]/g, "").replace(/<!--.*?-->/g, "")) &&
+            !/^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z0-9+/]+={0,2}$/i.test(src)) {
+          delete attribs.src;
+        }
+        return { tagName, attribs };
+      },
+    },
     allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "mark", "s", "iframe"],
     allowedAttributes: {
       "*": ["style", "class"],

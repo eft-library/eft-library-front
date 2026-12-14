@@ -25,14 +25,15 @@ export async function generateMetadata({ params }: PageProps) {
       stripHtml(post.contents) || "EFT Library 커뮤니티 게시글입니다.",
     );
 
-    const firstImage = post.thumbnail ? undefined :
-      sanitizeCommunityHtml(post.contents).match(/<img\b[^>]*\ssrc="([^"]+)"/i)?.[1];
+    const thumbnail = post.thumbnail && !/^data:/i.test(post.thumbnail.trim()) ? post.thumbnail : undefined;
+    const firstImage = thumbnail ? undefined :
+      sanitizeCommunityHtml(post.contents).match(/<img\b[^>]*\ssrc="((?!data:)[^"]+)"/i)?.[1];
 
     return createPageMetadata({
       title: post.title,
       description,
       path: getCommunityPostUrl(post),
-      image: post.thumbnail || firstImage?.replaceAll("&amp;", "&"),
+      image: thumbnail || firstImage?.replaceAll("&amp;", "&"),
     });
   } catch {
     return fallbackMetadata();

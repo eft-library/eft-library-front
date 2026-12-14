@@ -71,6 +71,7 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
 
   async function submitPost(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isUploading || isSaving) return;
     if (!session?.accessToken) {
       showNotice("로그인이 필요한 기능입니다.");
       return;
@@ -180,10 +181,10 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
             </button>
             <button
               type="submit"
-              disabled={isSaving || status === "loading"}
+              disabled={isSaving || isUploading || status === "loading"}
               className="h-10 rounded-md bg-orange-500 px-5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? "저장 중" : "저장"}
+              {isUploading ? "이미지 업로드 중" : isSaving ? "저장 중" : "저장"}
             </button>
           </div>
         </section>

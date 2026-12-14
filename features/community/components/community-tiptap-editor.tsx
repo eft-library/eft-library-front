@@ -8,6 +8,7 @@ import {
   type ChangeEvent,
   type ComponentType,
   type DragEvent,
+  type ClipboardEvent,
 } from "react";
 import { Extension, Node, mergeAttributes, type CommandProps, type RawCommands } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -199,6 +200,7 @@ export function CommunityTiptapEditor({
   onError,
 }: CommunityTiptapEditorProps) {
   const [isMounted, setIsMounted] = useState(false);
+  const uploadingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const latestExternalValue = useRef(value);
 
@@ -269,7 +271,7 @@ export function CommunityTiptapEditor({
 
   const insertUploadedImages = useCallback(
     async (files: File[]) => {
-      if (!editor || disabled) {
+      if (!editor || disabled || uploadingRef.current) {
         return;
       }
 
@@ -278,6 +280,7 @@ export function CommunityTiptapEditor({
         return;
       }
 
+      uploadingRef.current = true;
       onUploadStateChange?.(true);
       try {
         for (const file of images) {
@@ -287,6 +290,7 @@ export function CommunityTiptapEditor({
       } catch {
         onError?.("이미지 업로드에 실패했습니다.");
       } finally {
+        uploadingRef.current = false;
         onUploadStateChange?.(false);
       }
     },
@@ -296,6 +300,13 @@ export function CommunityTiptapEditor({
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     await insertUploadedImages(Array.from(event.target.files ?? []));
     event.target.value = "";
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const images = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith("image/"));
+    if (!images.length) return;
+    event.preventDefault();
+    void insertUploadedImages(images);
   };
 
   const handleDrop = async (event: DragEvent<HTMLDivElement>) => {
@@ -321,6 +332,7 @@ export function CommunityTiptapEditor({
     <div
       className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-[#252932]"
       onDrop={handleDrop}
+      onPasteCapture={handlePaste}
     >
       <CommunityEditorToolbar
         editor={editor}
