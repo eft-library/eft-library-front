@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   ExternalLink,
   MapPin,
   Palette,
@@ -18,6 +19,7 @@ import {
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
 import { ZoomableRichHtml } from "@/components/shared/zoomable-rich-html";
+import { useTransientNotice } from "@/hooks/use-transient-notice";
 import { cn } from "@/lib/utils/class-name";
 import { getObjectiveLiveMapHref, objectiveLocationStyle } from "@/lib/quest/live-map-link";
 import { getOptionalObjectiveLabel } from "@/lib/quest/objective";
@@ -159,18 +161,30 @@ function formatSignedNumber(value: number) {
 const deliveryCopy = {
   ko: {
     title: "납품 아이템 요약",
+    copy: "납품 목록 복사",
+    copied: "납품 목록을 복사했습니다.",
+    copyFailed: "클립보드에 복사하지 못했습니다.",
+    anyOf: (items: string) => `${items} 중 선택`,
     quantity: (count: string) => `${count}개`,
     choices: "아래 아이템 중에서 납품",
     foundInRaid: "인레이드 필수",
   },
   en: {
     title: "Items to hand over",
+    copy: "Copy handover list",
+    copied: "Handover list copied.",
+    copyFailed: "Could not copy to the clipboard.",
+    anyOf: (items: string) => `Choose from: ${items}`,
     quantity: (count: string) => `×${count}`,
     choices: "Hand over any of the items below",
     foundInRaid: "Found in raid required",
   },
   ja: {
     title: "納品アイテム一覧",
+    copy: "納品リストをコピー",
+    copied: "納品リストをコピーしました。",
+    copyFailed: "クリップボードにコピーできませんでした。",
+    anyOf: (items: string) => `${items}から選択`,
     quantity: (count: string) => `×${count}`,
     choices: "以下から選んで納品",
     foundInRaid: "レイド内入手必須",
@@ -195,6 +209,29 @@ export function QuestDetailPage({
     "name",
     data.quest.name_en,
   );
+  const copyNotice = useTransientNotice();
+
+  async function copyDeliveryList() {
+    const lines = deliveries.map((objective) => {
+      const names = objective.items.map(({ item }) =>
+        getLocalizedValue(item as unknown as Record<string, unknown>, locale, "name", item.name_en),
+      );
+      const items = names.length > 1 ? delivery.anyOf(names.join(" / ")) : names[0];
+      const details = [
+        objective.count != null ? delivery.quantity(objective.count.toLocaleString(locale)) : null,
+        objective.found_in_raid ? delivery.foundInRaid : null,
+        objective.optional ? getOptionalObjectiveLabel(locale) : null,
+      ];
+      return [items, ...details].filter(Boolean).join(" · ");
+    });
+    try {
+      await navigator.clipboard.writeText([questName, ...lines].join("\n"));
+      copyNotice.showNotice(delivery.copied);
+    } catch {
+      copyNotice.showNotice(delivery.copyFailed);
+    }
+  }
+
   const traderName = data.trader
     ? getLocalizedValue(
         data.trader as unknown as Record<string, unknown>,
@@ -275,7 +312,24 @@ export function QuestDetailPage({
         <HorizontalAdBanner />
 
         <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] md:p-6">
-          <SectionTitle>{copy.objectives}</SectionTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionTitle>{copy.objectives}</SectionTitle>
+            {deliveries.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => void copyDeliveryList()}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:border-orange-500 hover:text-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:border-slate-600 dark:text-gray-200 dark:hover:text-orange-200"
+              >
+                <Copy className="size-4" aria-hidden="true" />
+                {delivery.copy}
+              </button>
+            ) : null}
+          </div>
+          {deliveries.length > 0 ? (
+            <p role="status" className={copyNotice.notice ? "mt-2 text-sm text-gray-600 dark:text-gray-300" : "sr-only"}>
+              {copyNotice.notice}
+            </p>
+          ) : null}
           {deliveries.length > 0 ? (
             <details open={deliveries.length <= 6} className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-[#39414d] dark:bg-[#20242b] sm:p-4">
               <summary className="cursor-pointer rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">

@@ -31,6 +31,7 @@ import {
   Target,
 } from "lucide-react";
 
+import { ItemPriceLink } from "@/features/price/components/item-price-link";
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { ZoomableRichHtml } from "@/components/shared/zoomable-rich-html";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
@@ -1368,8 +1369,9 @@ export function ItemInfoPage({
     <main className="min-h-screen bg-gray-50 text-black dark:bg-[#1e2124] dark:text-white">
       <div className="container mx-auto max-w-7xl space-y-6 px-4 py-4 sm:space-y-8 sm:py-8">
         <div className="mb-6 text-center md:mb-8">
-          <div className="mb-4 flex items-center justify-center">
+          <div className="mb-4 flex flex-col items-center gap-3">
             <h1 className="text-3xl font-bold md:text-4xl">{itemName}</h1>
+            <ItemPriceLink slug={item.normalized_name} name={item.name_en || itemName} locale={locale} />
           </div>
           <HorizontalAdBanner />
         </div>
@@ -1417,7 +1419,12 @@ export function ItemInfoPage({
                           <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
                             {requirements.map(({ id, hideout, quantity, in_raid }) => (
                               <li key={id} className="flex flex-wrap items-center gap-x-2">
-                                {hideout.level != null ? <span>{copy.labels.level} {number.format(hideout.level)}</span> : null}
+                                {hideout.level != null ? (
+                                  <Link href={`/hideout/${station.normalized_name}?level=${hideout.level}#hideout-level`}
+                                    className="rounded-sm font-semibold text-orange-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
+                                    {copy.labels.level} {number.format(hideout.level)}
+                                  </Link>
+                                ) : null}
                                 {quantity != null ? <span>×{number.format(quantity)}</span> : null}
                                 {in_raid ? <RaidRequiredBadge label={copy.labels.foundInRaid} /> : null}
                               </li>

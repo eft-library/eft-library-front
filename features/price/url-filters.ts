@@ -14,3 +14,5 @@ export function priceModeParam(mode: ReturnType<typeof getPriceMode>) {
 export function pricePageParam(page: number) {
   return page === 1 ? null : String(page);
 }
+
+export const priceViewStorageKey = "eft-library:price-view";

@@ -182,6 +182,7 @@ const hideoutFilterCopy = {
 function getStationHref(station: string, search: string) {
   const params = new URLSearchParams(search);
   params.delete("tab");
+  params.delete("level");
   const query = params.toString();
   return query ? `/hideout/${station}?${query}` : `/hideout/${station}`;
 }
@@ -768,6 +769,7 @@ function LevelTabs({
           <button
             key={level.id}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => onSelect(level.id)}
             className={`relative flex items-center justify-center gap-2 overflow-hidden rounded-lg px-4 py-3 text-sm font-semibold transition ${
               isSelected
@@ -1166,7 +1168,9 @@ export function HideoutPage({
   const [selectedLevelId, setSelectedLevelId] = useState(() =>
     getNextLevelId(hideout.levels, userHideout?.complete_list ?? []),
   );
-  const urlTab = useSearchParams().get("tab");
+  const searchParams = useSearchParams();
+  const requestedLevel = searchParams.get("level");
+  const urlTab = searchParams.get("tab");
   const stationTab = urlTab === "all-items" || urlTab === "items" ? urlTab : "station";
   const [notice, setNotice] = useState("");
   const [isSavingStation, setIsSavingStation] = useState(false);
@@ -1218,9 +1222,18 @@ export function HideoutPage({
   }, [accessToken, hideout.levels]);
 
   const selectedLevel = useMemo(
-    () => hideout.levels.find((level) => level.id === selectedLevelId) ?? hideout.levels[0],
-    [hideout.levels, selectedLevelId],
+    () => hideout.levels.find((level) => String(level.hideout_level) === requestedLevel)
+      ?? hideout.levels.find((level) => level.id === selectedLevelId)
+      ?? hideout.levels[0],
+    [hideout.levels, requestedLevel, selectedLevelId],
   );
+
+  function selectLevel(levelId: string) {
+    const level = hideout.levels.find(({ id }) => id === levelId);
+    if (!level) return;
+    setSelectedLevelId(levelId);
+    replaceQueryParams({ level: String(level.hideout_level) });
+  }
 
   const stationCompleteCount = hideout.levels.filter((level) =>
     completeList.includes(level.id),
@@ -1295,7 +1308,7 @@ export function HideoutPage({
 
     const nextLevel = hideout.levels[selectedIndex + 1];
     if (didSave && nextLevel) {
-      setSelectedLevelId(nextLevel.id);
+      selectLevel(nextLevel.id);
     }
   };
 
@@ -1311,7 +1324,7 @@ export function HideoutPage({
 
     const prevLevel = hideout.levels[Math.max(0, selectedIndex - 1)];
     if (didSave && prevLevel) {
-      setSelectedLevelId(prevLevel.id);
+      selectLevel(prevLevel.id);
     }
   };
 
@@ -1467,12 +1480,12 @@ export function HideoutPage({
             />
         </section>
 
-        <section className="space-y-4 rounded-lg border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-700/40 dark:bg-gray-800/30">
+        <section id="hideout-level" className="scroll-mt-20 space-y-4 rounded-lg border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-700/40 dark:bg-gray-800/30">
             <LevelTabs
               levels={hideout.levels}
               selectedLevelId={selectedLevel?.id ?? ""}
               completeList={completeList}
-              onSelect={setSelectedLevelId}
+              onSelect={selectLevel}
             />
 
             {selectedLevel ? (

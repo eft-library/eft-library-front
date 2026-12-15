@@ -7,7 +7,7 @@ import { usePriceSeason } from "../hooks/use-price-season";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { replaceQueryParams } from "@/lib/utils/replace-query-params";
-import { getPriceMode, getPricePage, priceModeParam, pricePageParam } from "../url-filters";
+import { getPriceMode, getPricePage, priceModeParam, pricePageParam, priceViewStorageKey } from "../url-filters";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, Store } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -265,13 +265,25 @@ export function PricePage({ locale }: { locale: Locale }) {
   const [query, setQuery, searchWord, commitQuery] = useListSearchQuery({ submit: true });
   const priceType = getPriceMode(searchParams.get("mode"));
   const page = getPricePage(searchParams.get("page"));
-  const setPage = (next: number) => replaceQueryParams({ page: pricePageParam(next) });
+  const requestedItem = searchParams.get("item");
+  const requestedSeason = searchParams.get("season");
+  const setPage = (next: number) => replaceQueryParams({ page: pricePageParam(next), item: null });
   const setPriceType = (mode: PriceMode) => replaceQueryParams({ mode: priceModeParam(mode), page: null });
-  const [selectedItem, setSelectedItem] = useState<PriceSearchIndexItem | null>(
+  const [manualSelection, setManualSelection] = useState<PriceSearchIndexItem | null>(
     null,
   );
   const season = usePriceSeason();
   const theme = priceModeTheme[priceType];
+
+  useEffect(() => {
+    const params = new URLSearchParams({ mode: priceType });
+    if (requestedSeason) params.set("season", requestedSeason);
+    try {
+      localStorage.setItem(priceViewStorageKey, params.toString());
+    } catch {
+      // The URL still stores the current view when browser storage is unavailable.
+    }
+  }, [priceType, requestedSeason]);
 
   const {
     data: searchIndex,
@@ -317,6 +329,11 @@ export function PricePage({ locale }: { locale: Locale }) {
   }, [locale, page, searchIndex, searchWord]);
 
   const usesStaticIndex = Array.isArray(searchIndex);
+  const selectableItems = Array.isArray(searchIndex) ? searchIndex : data?.data;
+  const selectedItem = requestedItem
+    ? selectableItems?.find((item) => item.normalized_name === requestedItem) ?? null
+    : manualSelection;
+
   const detailQuery = useQuery({
     enabled: usesStaticIndex && selectedItem !== null,
     queryKey: ["price-detail", selectedItem?.normalized_name],
@@ -334,7 +351,7 @@ export function PricePage({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     if (!data) {
-      setSelectedItem(null);
+      setManualSelection(null);
       return;
     }
 
@@ -343,7 +360,7 @@ export function PricePage({ locale }: { locale: Locale }) {
       data.data[0] ??
       null;
 
-    setSelectedItem((current) =>
+    setManualSelection((current) =>
       current && data.data.some((item) => item.id === current.id)
         ? (data.data.find((item) => item.id === current.id) ?? nextSelectedItem)
         : nextSelectedItem,
@@ -415,7 +432,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
-                commitQuery(query.trim(), { page: null });
+                commitQuery(query.trim(), { page: null, item: null });
               }}
             >
               <label className="relative min-w-0 flex-1">
@@ -480,7 +497,11 @@ export function PricePage({ locale }: { locale: Locale }) {
                     <button
                       type="button"
                       key={item.id}
-                      onClick={() => setSelectedItem(item)}
+                      aria-pressed={selectedItem?.id === item.id}
+                      onClick={() => {
+                        setManualSelection(item);
+                        replaceQueryParams({ item: null });
+                      }}
                       className={`flex min-w-0 w-full shrink-0 items-center gap-4 overflow-hidden rounded-lg border p-3 text-left transition ${
                         selectedItem?.id === item.id
                           ? theme.selectedCard
@@ -533,7 +554,7 @@ export function PricePage({ locale }: { locale: Locale }) {
                   <p>{copy.noResults}</p>
                   {searchWord.trim() ? (
                     <div className="mt-3">
-                      <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => commitQuery("", { page: null })} />
+                      <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => commitQuery("", { page: null, item: null })} />
                     </div>
                   ) : null}
                 </div>
@@ -568,7 +589,7 @@ export function PricePage({ locale }: { locale: Locale }) {
           </div>
 
           <div className="space-y-6 lg:sticky lg:top-20 lg:self-start">
-            <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
+            <section id="price-detail" className="scroll-mt-20 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
               <h2 className="text-lg font-black">{copy.selectedLabel}</h2>
               {detailItem && localizedSelectedName ? (
                 <div className="mt-5 space-y-5">
@@ -679,7 +700,9 @@ export function PricePage({ locale }: { locale: Locale }) {
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">{copy.noResults}</p>
+                <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">
+                  {requestedItem && isLoading ? copy.loading : copy.noResults}
+                </p>
               )}
             </section>
           </div>
