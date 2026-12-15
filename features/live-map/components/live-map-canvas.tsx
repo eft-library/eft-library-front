@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import L, {
   Browser,
   CRS,
@@ -1180,24 +1180,18 @@ export function LiveMapCanvas({
   const onFocusedMarkerCloseRef = useRef<typeof onFocusedMarkerClose>(onFocusedMarkerClose);
   const [renderBounds, setRenderBounds] = useState<LatLngBounds | null>(null);
   const [mapRevision, setMapRevision] = useState(0);
-  const mapBoundsKey = useMemo(
-    () => JSON.stringify(coordinateInfo.map_bounds),
-    [coordinateInfo.map_bounds],
-  );
+  const mapBoundsKey = JSON.stringify(coordinateInfo.map_bounds);
+  const imageBoundsKey = JSON.stringify(coordinateInfo.image_bounds);
+  const defaultZoom = coordinateInfo.default_zoom_level;
+  const readRotation = useEffectEvent(() => rotation);
   const isBtrFloorDimmed = mapKey === "streets-of-tarkov" &&
     floors.find((floor) => floor.id === activeFloorId)?.floor_no !== 1;
   locationRef.current = location;
 
-  function getDrawingCacheKey() {
-    return `${mapKey}:${activeFloorId}`;
-  }
-
-  function cacheDrawingStrokes() {
-    drawingStrokesByFloorRef.current.set(
-      getDrawingCacheKey(),
-      drawingStrokesRef.current,
-    );
-  }
+  const drawingCacheKey = `${mapKey}:${activeFloorId}`;
+  const cacheDrawingStrokes = useCallback(() => {
+    drawingStrokesByFloorRef.current.set(drawingCacheKey, drawingStrokesRef.current);
+  }, [drawingCacheKey]);
 
   redrawDrawingRef.current = () => {
     const canvas = drawingCanvasRef.current;
@@ -1379,10 +1373,11 @@ export function LiveMapCanvas({
   }, [btrPredictions, btrRoutes, coordinateInfo, isBtrFloorDimmed, mapKey, mapRevision, rotation]);
 
   useEffect(() => {
-    drawingStrokesRef.current = drawingStrokesByFloorRef.current.get(getDrawingCacheKey()) ?? [];
+    drawingStrokesRef.current = drawingStrokesByFloorRef.current.get(drawingCacheKey) ?? [];
     currentDrawingStrokeRef.current = null;
-    window.requestAnimationFrame(() => redrawDrawingRef.current());
-  }, [activeFloorId, mapKey]);
+    const frame = window.requestAnimationFrame(() => redrawDrawingRef.current());
+    return () => window.cancelAnimationFrame(frame);
+  }, [drawingCacheKey]);
 
   useEffect(() => {
     const canvas = drawingCanvasRef.current;
@@ -1406,7 +1401,7 @@ export function LiveMapCanvas({
     drawingStrokesRef.current.pop();
     cacheDrawingStrokes();
     redrawDrawingRef.current();
-  }, [undoDrawingRequest]);
+  }, [cacheDrawingStrokes, undoDrawingRequest]);
 
   useEffect(() => {
     if (previousClearDrawingRequestRef.current === clearDrawingRequest) {
@@ -1418,7 +1413,7 @@ export function LiveMapCanvas({
     currentDrawingStrokeRef.current = null;
     cacheDrawingStrokes();
     redrawDrawingRef.current();
-  }, [clearDrawingRequest]);
+  }, [cacheDrawingStrokes, clearDrawingRequest]);
 
   function getDrawingPoint(event: ReactPointerEvent<HTMLCanvasElement>) {
     const map = mapRef.current;
@@ -1603,17 +1598,20 @@ export function LiveMapCanvas({
     }
 
     clearLeafletContainer(container);
+    const imageBounds: LiveMapCoordinateInfo["image_bounds"] = JSON.parse(imageBoundsKey);
+    const mapBounds: LiveMapCoordinateInfo["map_bounds"] = JSON.parse(mapBoundsKey);
+    const pointMarkers = pointMarkerByIdRef.current;
 
     const animateZoom = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const smoothWheelZoom = animateZoom && Browser.any3d;
     const map = L.map(container, {
-      center: getMapCenter(coordinateInfo.image_bounds),
+      center: getMapCenter(imageBounds),
       crs: CRS.Simple,
       doubleClickZoom: false,
       fadeAnimation: false,
       markerZoomAnimation: animateZoom,
       maxBounds: getRelaxedMapBounds(
-        getRotatedMapBounds(coordinateInfo.map_bounds, coordinateInfo.image_bounds, rotation),
+        getRotatedMapBounds(mapBounds, imageBounds, readRotation()),
       ),
       maxBoundsViscosity: 0.1,
       maxZoom: 4,
@@ -1621,7 +1619,7 @@ export function LiveMapCanvas({
       scrollWheelZoom: !smoothWheelZoom,
       wheelDebounceTime: 24,
       wheelPxPerZoomLevel: 48,
-      zoom: coordinateInfo.default_zoom_level,
+      zoom: defaultZoom,
       zoomAnimation: animateZoom,
       zoomDelta: 0.25,
       zoomSnap: 0.125,
@@ -1645,7 +1643,7 @@ export function LiveMapCanvas({
         map.panBy([horizontalShift, 0], { animate: false });
       }
 
-      pointMarkerByIdRef.current.forEach(({ marker }) => {
+      pointMarkers.forEach(({ marker }) => {
         if (marker.isPopupOpen()) {
           resizePointMarkerPopup(marker);
         }
@@ -1659,7 +1657,7 @@ export function LiveMapCanvas({
     };
     const startZoomInteraction = () => {
       container.classList.add("live-map-is-zooming");
-      pointMarkerByIdRef.current.forEach(({ marker }) => closePointMarkerTooltip(marker));
+      pointMarkers.forEach(({ marker }) => closePointMarkerTooltip(marker));
     };
     const animateDrawingZoom = ({ center, zoom }: ZoomAnimEvent) => {
       const canvas = drawingCanvasRef.current;
@@ -1691,7 +1689,7 @@ export function LiveMapCanvas({
     map.on("mousemove", (event: LeafletMouseEvent) => {
       const basePosition = unrotateLatLng(
         event.latlng,
-        coordinateInfo.image_bounds,
+        imageBounds,
         rotationRef.current,
       );
       onMousePositionChange(transformMousePosition(mapKey, basePosition) as LatLng);
@@ -1710,7 +1708,7 @@ export function LiveMapCanvas({
       }
 
       map.closePopup();
-      const base = unrotateLatLng(event.latlng, coordinateInfo.image_bounds, rotationRef.current);
+      const base = unrotateLatLng(event.latlng, imageBounds, rotationRef.current);
       const position = transformMousePosition(mapKey, base);
       onMapClickRef.current?.({ x: position.lng, z: position.lat });
     });
@@ -1836,7 +1834,7 @@ export function LiveMapCanvas({
       }
 
       const markerId = openPopupMarkerIdRef.current;
-      const marker = markerId ? pointMarkerByIdRef.current.get(markerId)?.marker : null;
+      const marker = markerId ? pointMarkers.get(markerId)?.marker : null;
 
       if (!markerId || !marker?.isPopupOpen()) {
         return;
@@ -1878,9 +1876,10 @@ export function LiveMapCanvas({
 
     mapRef.current = map;
     setMapRevision((value) => value + 1);
-    window.requestAnimationFrame(() => redrawDrawingRef.current());
+    const frame = window.requestAnimationFrame(() => redrawDrawingRef.current());
 
     return () => {
+      window.cancelAnimationFrame(frame);
       endMapDrag();
       window.removeEventListener("mouseup", endMapDrag, true);
       window.removeEventListener("pointerup", endMapDrag, true);
@@ -1892,8 +1891,8 @@ export function LiveMapCanvas({
       endZoomInteraction();
       markerRef.current?.remove();
       markerRef.current = null;
-      pointMarkerByIdRef.current.forEach(({ marker }) => marker.remove());
-      pointMarkerByIdRef.current.clear();
+      pointMarkers.forEach(({ marker }) => marker.remove());
+      pointMarkers.clear();
       imageOverlayRefs.current.forEach((overlay) => overlay.remove());
       imageOverlayRefs.current = [];
       btrStaticLayerRef.current?.remove();
@@ -1914,9 +1913,10 @@ export function LiveMapCanvas({
       container.removeEventListener("dragstart", preventControlDrag);
     };
   }, [
-    coordinateInfo.default_zoom_level,
+    defaultZoom,
     mapKey,
     mapBoundsKey,
+    imageBoundsKey,
     onMousePositionChange,
     onPopupImageClick,
   ]);

@@ -9,9 +9,10 @@ const assert = require("node:assert/strict");
       const mapData = await (
         await fetch(`https://back.eftlibrary.com/api/live-map/v3/detail/${map}`)
       ).json();
-      const detail = await (
-        await fetch(`https://back.eftlibrary.com/api/map/v3/detail/${map}`)
-      ).json();
+      const mapId = mapData.data?.map_selector.find(
+        (entry) => entry.normalized_name === map,
+      )?.id;
+      assert.ok(mapId, `Live map response is missing the ID for ${map}`);
       const roomId = "11111111-1111-4111-8111-111111111111";
       const me = {
         id: "22222222-2222-4222-8222-222222222222",
@@ -24,7 +25,7 @@ const assert = require("node:assert/strict");
       let snap = {
         room: {
           id: roomId,
-          map_id: detail.data.map.id,
+          map_id: mapId,
           name: "좌표 테스트",
           is_locked: false,
           max_members: 5,

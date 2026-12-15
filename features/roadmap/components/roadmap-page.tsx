@@ -83,6 +83,7 @@ interface RoadmapNodeData extends Record<string, unknown> {
   next: string[];
   completed: boolean;
   hiddenByKappa: boolean;
+  searchFocused?: boolean;
   dimmedByAffinity: boolean;
   locale: Locale;
   onToggle?: (node: RoadmapNodeData, checked: boolean) => void;
@@ -576,6 +577,11 @@ function RoadmapCanvas({
   const focusedPosition = searchMatches[focusedMatchIndex]?.position;
 
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<RoadmapFlowNode>(nodes);
+  const focusedNodeId = searchMatches[focusedMatchIndex]?.id;
+  const displayedNodes = useMemo(() => flowNodes.map((node) => ({
+    ...node,
+    data: { ...node.data, searchFocused: node.id === focusedNodeId },
+  })), [flowNodes, focusedNodeId]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<RoadmapFlowEdge>(edges);
   const stats = useMemo(() => getStats(nodes, completed, traderIds), [nodes, completed, traderIds]);
 
@@ -768,7 +774,7 @@ function RoadmapCanvas({
 
         <section ref={graphRef} className="h-[500px] scroll-mt-16 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] sm:h-[620px] lg:h-[720px]">
           <ReactFlow<RoadmapFlowNode, RoadmapFlowEdge>
-            nodes={flowNodes}
+            nodes={displayedNodes}
             edges={flowEdges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
@@ -1528,6 +1534,8 @@ function StatsCard({
   );
 }
 
+const searchFocusRing = "ring-4 ring-orange-600 ring-offset-4 ring-offset-white dark:ring-orange-300 dark:ring-offset-[#111418]";
+
 function QuestFlowNode(props: NodeProps<RoadmapFlowNode>) {
   const name = getLocalizedName(
     {
@@ -1547,9 +1555,10 @@ function QuestFlowNode(props: NodeProps<RoadmapFlowNode>) {
       className={cn(
         "group relative flex min-h-32 min-w-60 flex-col rounded-xl transition duration-200",
         "hover:scale-105 hover:shadow-2xl",
+        props.data.searchFocused && searchFocusRing,
       )}
       style={{
-        opacity: props.data.hiddenByKappa ? 0 : props.data.dimmedByAffinity ? 0.2 : 1,
+        opacity: props.data.hiddenByKappa ? 0 : props.data.dimmedByAffinity && !props.data.searchFocused ? 0.2 : 1,
         pointerEvents: props.data.hiddenByKappa ? "none" : "auto",
       }}
     >
@@ -1654,7 +1663,7 @@ function TraderFlowNode(props: NodeProps<RoadmapFlowNode>) {
           openTraderQuestList();
         }
       }}
-      className="group relative min-h-56 min-w-52 cursor-pointer rounded-2xl text-left transition hover:scale-105 hover:shadow-2xl"
+      className={cn("group relative min-h-56 min-w-52 cursor-pointer rounded-2xl text-left transition hover:scale-105 hover:shadow-2xl", props.data.searchFocused && searchFocusRing)}
     >
       <div className={cn("h-full rounded-2xl bg-linear-to-br p-1 shadow-lg", getNodeColor(props.data.traderId))}>
         <div className="h-full overflow-hidden rounded-xl border-2 border-gray-200 bg-white dark:border-[#47515f] dark:bg-[#232a33]">

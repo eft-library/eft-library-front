@@ -1,5 +1,6 @@
 "use client";
 
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { useEffect, useMemo, useState } from "react";
 
@@ -30,6 +31,7 @@ import {
   saveHideoutStationItems,
   saveHideoutStations,
 } from "@/features/hideout/api";
+import { useTransientNotice } from "@/hooks/use-transient-notice";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 import type { Locale } from "@/i18n/config";
@@ -528,6 +530,10 @@ function AllItemsPanel({
     userItemMap,
   ]);
 
+  const missingItems = visibleItems.filter(({ missingQuantity }) => missingQuantity > 0);
+  const clipboardLabel = { ko: "부족한 아이템 복사", en: "Copy missing items", ja: "不足アイテムをコピー" }[locale];
+  const raidLabel = { ko: "인레이드", en: "Found in raid", ja: "レイド内入手" }[locale];
+
   return (
     <div className="space-y-4">
       <div className="sticky top-0 z-20 space-y-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-[#20252d]/95">
@@ -590,6 +596,13 @@ function AllItemsPanel({
             />
             {copy.missing}
           </label>
+          {missingItems.length > 0 ? (
+            <CopyTextButton locale={locale} label={clipboardLabel} getText={() =>
+              missingItems.map(({ item, localizedName, missingQuantity }) =>
+                `${localizedName} ×${missingQuantity.toLocaleString(locale)}${item.in_raid ? ` · ${raidLabel}` : ""}`,
+              ).join("\n")
+            } />
+          ) : null}
           <span className="ml-auto text-gray-500 dark:text-gray-400">
             {copy.itemCount(visibleItems.length)}
           </span>
@@ -1089,11 +1102,15 @@ function LevelPanel({
                 </h3>
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
                 {level.item_require.map((item) => (
-                  <RequirementItemCard
-                    key={item.id}
-                    item={item}
-                    locale={locale}
-                  />
+                  <div id={`material-${item.id}`} key={item.id} className="min-w-0 scroll-mt-20 rounded-lg target:outline-2 target:outline-accent">
+                    <RequirementItemCard item={item} locale={locale} />
+                    <CopyTextButton locale={locale} getText={() => {
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("level", String(level.hideout_level));
+                      url.hash = `material-${item.id}`;
+                      return url.href;
+                    }} />
+                  </div>
                 ))}
                 </div>
               </section>
@@ -1165,9 +1182,13 @@ export function HideoutPage({
   const [userItemList, setUserItemList] = useState<HideoutUserItem[]>(
     userHideout?.item_list ?? [],
   );
-  const [selectedLevelId, setSelectedLevelId] = useState(() =>
-    getNextLevelId(hideout.levels, userHideout?.complete_list ?? []),
-  );
+  const [savedItemList, setSavedItemList] = useState(userHideout?.item_list ?? []);
+  const savedCounts = useMemo(() => new Map(savedItemList.map((item) => [
+    getItemKey(item.id, item.found_in_raid), item.count,
+  ])), [savedItemList]);
+  const hasUnsavedItems = userItemList.length !== savedItemList.length ||
+    userItemList.some((item) => savedCounts.get(getItemKey(item.id, item.found_in_raid)) !== item.count);
+  const [selectedLevelId, setSelectedLevelId] = useState("");
   const searchParams = useSearchParams();
   const requestedLevel = searchParams.get("level");
   const urlTab = searchParams.get("tab");
@@ -1175,17 +1196,8 @@ export function HideoutPage({
   const [notice, setNotice] = useState("");
   const [isSavingStation, setIsSavingStation] = useState(false);
   const [isSavingItems, setIsSavingItems] = useState(false);
+  const itemSaveNotice = useTransientNotice();
   const [isLoadingUserState, setIsLoadingUserState] = useState(false);
-
-  useEffect(() => {
-    const selectedLevelBelongsToStation = hideout.levels.some(
-      (level) => level.id === selectedLevelId,
-    );
-    if (selectedLevelBelongsToStation) return;
-
-    const nextLevelId = getNextLevelId(hideout.levels, completeList);
-    setSelectedLevelId(nextLevelId);
-  }, [completeList, hideout.levels, selectedLevelId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -1202,8 +1214,9 @@ export function HideoutPage({
         if (!isMounted) return;
         const nextUserHideout = response.user_hideout;
         setCompleteList(nextUserHideout?.complete_list ?? []);
-        setUserItemList(nextUserHideout?.item_list ?? []);
-        setSelectedLevelId(getNextLevelId(hideout.levels, nextUserHideout?.complete_list ?? []));
+        const items = nextUserHideout?.item_list ?? [];
+        setSavedItemList(items);
+        setUserItemList(items);
       })
       .catch(() => {
         if (isMounted) {
@@ -1219,20 +1232,26 @@ export function HideoutPage({
     return () => {
       isMounted = false;
     };
-  }, [accessToken, hideout.levels]);
+  }, [accessToken]);
 
+  const defaultLevelId = getNextLevelId(hideout.levels, completeList);
   const selectedLevel = useMemo(
     () => hideout.levels.find((level) => String(level.hideout_level) === requestedLevel)
       ?? hideout.levels.find((level) => level.id === selectedLevelId)
-      ?? hideout.levels[0],
-    [hideout.levels, requestedLevel, selectedLevelId],
+      ?? hideout.levels.find((level) => level.id === defaultLevelId),
+    [defaultLevelId, hideout.levels, requestedLevel, selectedLevelId],
   );
+
+  useEffect(() => {
+    if (!window.location.hash.startsWith("#material-")) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [selectedLevel?.id]);
 
   function selectLevel(levelId: string) {
     const level = hideout.levels.find(({ id }) => id === levelId);
     if (!level) return;
     setSelectedLevelId(levelId);
-    replaceQueryParams({ level: String(level.hideout_level) });
+    replaceQueryParams({ level: String(level.hideout_level) }, { clearHash: true });
   }
 
   const stationCompleteCount = hideout.levels.filter((level) =>
@@ -1285,7 +1304,6 @@ export function HideoutPage({
       const response = await saveHideoutStations(nextCompleteList, accessToken);
       const nextUserHideout = response.user_hideout;
       setCompleteList(nextUserHideout?.complete_list ?? nextCompleteList);
-      setUserItemList(nextUserHideout?.item_list ?? userItemList);
       setNotice("은신처 진행 상태를 저장했습니다.");
       return true;
     } catch {
@@ -1332,6 +1350,8 @@ export function HideoutPage({
     item: { item_id: string; in_raid: boolean },
     updater: (current: number) => number,
   ) => {
+    if (isLoadingUserState) return;
+    itemSaveNotice.clearNotice();
     setUserItemList((prev) => {
       const current = prev.find(
         (entry) => entry.id === item.item_id && entry.found_in_raid === item.in_raid,
@@ -1369,23 +1389,24 @@ export function HideoutPage({
     }
 
     setIsSavingItems(true);
-    setNotice("");
+    itemSaveNotice.clearNotice();
 
     try {
-      const response = await saveHideoutStationItems(userItemList, accessToken);
-      const nextUserHideout = response.user_hideout;
-      setCompleteList(nextUserHideout?.complete_list ?? completeList);
-      setUserItemList(nextUserHideout?.item_list ?? userItemList);
-      setNotice("보유 재료를 저장했습니다.");
+      const submittedItems = userItemList;
+      const response = await saveHideoutStationItems(submittedItems, accessToken);
+      const savedItems = response.user_hideout?.item_list ?? submittedItems;
+      setSavedItemList(savedItems);
+      setUserItemList((current) => current === submittedItems ? savedItems : current);
+      itemSaveNotice.showNotice("보유 재료를 저장했습니다.");
     } catch {
-      setNotice("재료 저장에 실패했습니다. 다시 로그인한 뒤 시도해 주세요.");
+      itemSaveNotice.showNotice("재료 저장에 실패했습니다. 다시 시도해 주세요.");
     } finally {
       setIsSavingItems(false);
     }
   };
 
   const handleResetItems = () => {
-    setUserItemList([]);
+    if (!isLoadingUserState) setUserItemList([]);
   };
 
   return (
@@ -1433,7 +1454,7 @@ export function HideoutPage({
               <button
                 type="button"
                 onClick={handleSaveItems}
-                disabled={isSavingItems}
+                disabled={isSavingItems || isLoadingUserState || !hasUnsavedItems}
                 className="inline-flex h-10 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition hover:border-orange-300 hover:text-orange-600 disabled:opacity-60 dark:border-[#313946] dark:bg-[#171b21] dark:text-gray-200 dark:hover:border-orange-500"
               >
                 <Save className="h-4 w-4" />
@@ -1500,6 +1521,21 @@ export function HideoutPage({
             ) : null}
         </section>
       </div>
+      {accessToken && (hasUnsavedItems || isSavingItems || itemSaveNotice.notice) ? (
+        <div className="sticky bottom-0 z-30 border-t border-line bg-surface px-4 py-3 shadow-lg">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm font-medium">
+              {isSavingItems ? "보유 재료 저장 중" : itemSaveNotice.notice || "저장하지 않은 보유 재료 변경이 있습니다."}
+            </p>
+            {hasUnsavedItems || isSavingItems ? (
+              <button type="button" onClick={() => void handleSaveItems()} disabled={isSavingItems || isLoadingUserState}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-orange-700 px-3 text-sm font-bold text-white hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 dark:bg-orange-400 dark:text-orange-950 dark:hover:bg-orange-300">
+                <Save className="size-4" aria-hidden="true" />재료 저장
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

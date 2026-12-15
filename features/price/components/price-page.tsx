@@ -36,6 +36,12 @@ import type {
   PriceTraderRow,
 } from "@/types/api/price";
 
+const backToPriceResult = {
+  ko: "선택한 아이템으로 돌아가기",
+  en: "Back to selected item",
+  ja: "選択したアイテムに戻る",
+} satisfies Record<Locale, string>;
+
 type PriceSearchIndexItem = Omit<PriceSearchItem, "history_by_type" | "trader_prices"> & {
   trend_by_type: Record<PriceMode, number[]>;
 };
@@ -497,12 +503,13 @@ export function PricePage({ locale }: { locale: Locale }) {
                     <button
                       type="button"
                       key={item.id}
+                      id={`price-result-${item.id}`}
                       aria-pressed={selectedItem?.id === item.id}
                       onClick={() => {
                         setManualSelection(item);
                         replaceQueryParams({ item: null });
                       }}
-                      className={`flex min-w-0 w-full shrink-0 items-center gap-4 overflow-hidden rounded-lg border p-3 text-left transition ${
+                      className={`flex min-w-0 w-full shrink-0 scroll-mt-20 items-center gap-4 overflow-hidden rounded-lg border p-3 text-left transition ${
                         selectedItem?.id === item.id
                           ? theme.selectedCard
                           : `border-gray-200 bg-white text-gray-800 dark:border-[#2a3038] dark:bg-[#181c21] dark:text-gray-300 ${theme.hoverCard}`
@@ -591,6 +598,17 @@ export function PricePage({ locale }: { locale: Locale }) {
           <div className="space-y-6 lg:sticky lg:top-20 lg:self-start">
             <section id="price-detail" className="scroll-mt-20 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
               <h2 className="text-lg font-black">{copy.selectedLabel}</h2>
+              {selectedItem && data?.data.some(({ id }) => id === selectedItem.id) ? (
+                <button type="button"
+                  className="mt-3 min-h-10 rounded-sm text-sm font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent dark:text-orange-300 lg:hidden"
+                  onClick={() => {
+                    const row = document.getElementById(`price-result-${selectedItem.id}`);
+                    row?.focus({ preventScroll: true });
+                    row?.scrollIntoView({ block: "center" });
+                  }}>
+                  {backToPriceResult[locale]}
+                </button>
+              ) : null}
               {detailItem && localizedSelectedName ? (
                 <div className="mt-5 space-y-5">
                   {usesStaticIndex && detailQuery.isLoading && (

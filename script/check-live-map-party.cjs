@@ -720,9 +720,12 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     await page.locator(".live-map-player-marker").waitFor();
     const accountConnections = programConnections;
     sessionEmail = "other-account@example.invalid";
+    // Advance past the session health check's focus-event cooldown.
+    await page.clock.setFixedTime(Date.now() + 61_000);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     for (let attempt = 0; attempt < 50 && programConnections === accountConnections; attempt++) await page.waitForTimeout(100);
     assert(programConnections > accountConnections, "Account transition must replace the location socket");
+    await page.clock.setFixedTime(Date.now());
     await page.locator(".live-map-player-marker").waitFor({ state: "detached" });
     for (const socket of programSockets) socket.send(JSON.stringify(accountEvent));
     await page.locator(".live-map-player-marker").waitFor();

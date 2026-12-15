@@ -9,6 +9,7 @@ import type React from "react";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -542,7 +543,7 @@ export function LiveMapClientPage({
   const [undoDrawingRequest, setUndoDrawingRequest] = useState(0);
   const [clearDrawingRequest, setClearDrawingRequest] = useState(0);
   const [panel, setPanel] = useState<PanelState | null>(null);
-  const [questDetailRevision, setQuestDetailRevision] = useState(0);
+  const [questDetailCache, setQuestDetailCache] = useState(() => new Map<string, LiveMapQuestInfo>());
   const [imagePopup, setImagePopup] = useState<LiveMapPopupImage | null>(null);
   const [notice, setNotice] = useState("");
   const [loadingQuestNormalizedName, setLoadingQuestNormalizedName] = useState<
@@ -577,12 +578,7 @@ export function LiveMapClientPage({
       setIsRightPanelOpen(preferences.isRightPanelOpen);
       setIsBtrVisible(preferences.isBtrVisible);
       setMapRotations(preferences.mapRotations);
-      const savedRotation = preferences.mapRotations[normalizedName];
-      setMapRotation(
-        savedRotation === 90 || savedRotation === 180 || savedRotation === 270
-          ? savedRotation
-          : 0,
-      );
+
     }
 
     setOpenMarkerDetailsOnMarkerClick(
@@ -756,23 +752,19 @@ export function LiveMapClientPage({
     data.coordinate_info?.id ??
     data.floors[0]?.map_id ??
     null;
+  const { mapId: partyMapId, setViewMap, setViewedMapName } = party;
+  const viewedFloorId = selectedFloor?.id;
   useEffect(() => {
-    party.setViewedMapName(normalizedName);
-    if (party.mapId && selectedFloor?.id) {
-      party.setViewMap({
-        type: "view_map",
-        map_id: party.mapId,
-        floor_id: selectedFloor.id,
-      });
-    }
-    return () => party.setViewedMapName(null);
-  }, [
-    normalizedName,
-    party.mapId,
-    selectedFloor?.id,
-    party.setViewMap,
-    party.setViewedMapName,
-  ]);
+    setViewedMapName(normalizedName);
+    return () => setViewedMapName(null);
+  }, [normalizedName, setViewedMapName]);
+
+  useEffect(() => {
+    setViewMap(partyMapId && viewedFloorId
+      ? { type: "view_map", map_id: partyMapId, floor_id: viewedFloorId }
+      : undefined);
+    return () => setViewMap(undefined);
+  }, [partyMapId, viewedFloorId, setViewMap]);
   const partyMarkers = useMemo<LiveMapCanvasMarker[]>(
     () =>
       (party.snapshot?.markers ?? [])
@@ -1084,9 +1076,9 @@ export function LiveMapClientPage({
         const questDetail =
           panel?.type === "quest" && panel.id === questId
             ? panel.info
-            : (questDetailCacheRef.current.get(questId) ??
+            : (questDetailCache.get(questId) ??
               (point.quest_info?.quest?.normalized_name
-                ? questDetailCacheRef.current.get(
+                ? questDetailCache.get(
                     point.quest_info.quest.normalized_name,
                   )
                 : undefined));
@@ -1322,7 +1314,7 @@ export function LiveMapClientPage({
     eventFilterQuery,
     focusedMarkerId,
     panel,
-    questDetailRevision,
+    questDetailCache,
     questFilterQuery,
     staticFilterQuery,
     storyFilterQuery,
@@ -1517,7 +1509,7 @@ export function LiveMapClientPage({
       questDetailCacheRef.current.set(detail.quest.id, detail);
       questDetailCacheRef.current.set(detail.quest.normalized_name, detail);
       questDetailCacheRef.current.set(questIdOrNormalizedName, detail);
-      setQuestDetailRevision((current) => current + 1);
+      setQuestDetailCache(new Map(questDetailCacheRef.current));
       return detail;
     },
     [],
@@ -2309,11 +2301,23 @@ export function LiveMapClientPage({
     setSelectedFloorId(defaultFloorId);
   }, [defaultFloorId, normalizedName]);
 
-  useEffect(() => {
+  const resetWebsocketLocation = useEffectEvent(() => {
     previousLocationEventRef.current = latestWebsocketLocation?.metadata?.replayed ? null : latestWebsocketLocation;
     setWhere("");
     setLocation(null);
+  });
+
+  useEffect(() => {
+    resetWebsocketLocation();
   }, [normalizedName, locationSession]);
+
+  const applyWebsocketLocation = useEffectEvent((event: NonNullable<typeof latestWebsocketLocation>) => {
+    if (event.metadata?.replayed && latestRaidState?.value.map && latestRaidState.value.map !== normalizedName) return;
+    if (!party.roomId) {
+      setWhere(event.value);
+      applyWhereText(event.value);
+    }
+  });
 
   useEffect(() => {
     if (!latestWebsocketLocation) {
@@ -2321,17 +2325,11 @@ export function LiveMapClientPage({
       setLocation(null);
       return;
     }
-    if (latestWebsocketLocation === previousLocationEventRef.current) {
-      return;
-    }
+    if (latestWebsocketLocation === previousLocationEventRef.current) return;
 
     previousLocationEventRef.current = latestWebsocketLocation;
-    if (latestWebsocketLocation.metadata?.replayed && latestRaidState?.value.map && latestRaidState.value.map !== normalizedName) return;
-    if (!party.roomId) {
-      setWhere(latestWebsocketLocation.value);
-      applyWhereText(latestWebsocketLocation.value);
-    }
-  }, [latestWebsocketLocation]);
+    applyWebsocketLocation(latestWebsocketLocation);
+  }, [latestWebsocketLocation, normalizedName, locationSession]);
 
   useEffect(() => {
     if (!party.roomId) return;

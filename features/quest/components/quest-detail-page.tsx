@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Children, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CopyTextButton } from "@/components/shared/copy-text-button";
+import { Children, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Check,
@@ -209,6 +211,13 @@ export function QuestDetailPage({
     "name",
     data.quest.name_en,
   );
+  const sharedObjective = useSearchParams().get("objective");
+  const sharedObjectiveIndex = data.objectives.findIndex(({ objective_id }) => objective_id === sharedObjective);
+  useEffect(() => {
+    if (sharedObjectiveIndex < 0) return;
+    document.getElementById(`objective-${sharedObjective}`)?.scrollIntoView({ block: "start" });
+  }, [sharedObjective, sharedObjectiveIndex]);
+
   const copyNotice = useTransientNotice();
 
   async function copyDeliveryList() {
@@ -353,6 +362,8 @@ export function QuestDetailPage({
             </details>
           ) : null}
           <ExpandableList
+            key={sharedObjective ?? ""}
+            initiallyExpanded={sharedObjectiveIndex >= COLLAPSED_ITEM_COUNT}
             items={data.objectives}
             className="mt-5 space-y-4"
             copy={copy}
@@ -466,14 +477,16 @@ function ExpandableList<T>({
   copy,
   getKey,
   renderItem,
+  initiallyExpanded = false,
 }: {
   items: T[];
   className: string;
   copy: (typeof copyByLocale)[Locale];
   getKey: (item: T, index: number) => string | number;
   renderItem: (item: T, index: number) => ReactNode;
+  initiallyExpanded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const shouldCollapse = items.length > COLLAPSED_ITEM_COUNT;
   const visibleItems =
     expanded || !shouldCollapse ? items : items.slice(0, COLLAPSED_ITEM_COUNT);
@@ -586,7 +599,7 @@ function ObjectiveCard({
     </a>
   );
   return (
-    <article className="rounded-lg border border-gray-200 bg-gray-50 p-3.5 md:p-4 dark:border-[#2a3038] dark:bg-[#20242b]">
+    <article id={`objective-${objective.objective_id}`} className="scroll-mt-20 rounded-lg border border-gray-200 bg-gray-50 p-3.5 md:p-4 dark:border-[#2a3038] dark:bg-[#20242b]">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-yellow-400">
           <Star className="h-5 w-5" />
@@ -614,6 +627,12 @@ function ObjectiveCard({
               </span>
             ) : null}
           </p>
+          <CopyTextButton locale={locale} getText={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set("objective", objective.objective_id);
+            url.hash = "";
+            return url.href;
+          }} />
           {locationButton("hidden h-[32px] shrink-0 px-[12px] text-[13px] md:inline-flex")}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
