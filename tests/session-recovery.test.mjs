@@ -17,10 +17,24 @@ test('user-info 401 refreshes once and persists the recovered token', async () =
 });
 
 test('outage preserves usable token/identity and does not refresh Google', async () => {
-  const result = await verifyUserSession(original, async () => ({ status: 'unavailable' }), async () => { throw new Error('must not refresh'); }, now);
-  assert.equal(result.error, 'UserInfoUnavailable'); assert.equal(result.accessToken, 'old'); assert.deepEqual(result.userInfo, original.userInfo);
-  const recovered = await verifyUserSession(result, async () => ({ status: 'ok', data: original.userInfo }), async () => { throw new Error('must not refresh'); }, now);
+  const noRefresh = async () => { throw new Error('must not refresh'); };
+  const retryAt = now + 30_000;
+  const result = await verifyUserSession(original, async () => ({ status: 'unavailable' }), noRefresh, now);
+  assert.equal(result.error, 'UserInfoUnavailable');
+  assert.equal(result.accessToken, 'old');
+  assert.deepEqual(result.userInfo, original.userInfo);
+  assert.equal(result.userInfoRetryAt, retryAt);
+
+  const waiting = await verifyUserSession(result, async () => {
+    throw new Error('must wait before retrying user info');
+  }, noRefresh, retryAt - 1);
+  assert.deepEqual(waiting, result);
+
+  const recovered = await verifyUserSession(result, async () => ({ status: 'ok', data: original.userInfo }), noRefresh, retryAt);
   assert.equal(recovered.error, undefined);
+  assert.equal(recovered.accessToken, 'old');
+  assert.equal(recovered.userInfoCheckedAt, retryAt);
+  assert.equal(recovered.userInfoRetryAt, undefined);
 });
 
 test('fresh token rejected again requires login, without repeated refresh', async () => {
