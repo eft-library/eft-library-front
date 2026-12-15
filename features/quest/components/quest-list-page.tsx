@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchMatch } from "@/components/shared/search-match";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { useDeferredValue, useMemo } from "react";
 import Image from "next/image";
@@ -301,6 +302,7 @@ export function QuestListPage({
   const copy = copyByLocale[locale];
   const [query, setQuery] = useListSearchQuery();
   const deferredQuery = useDeferredValue(query);
+  const activeQuery = deferredQuery.trim().length >= 2 ? deferredQuery.trim() : "";
   const selectedTrader = data.trader_list.find((trader) => trader.normalized_name === traderId);
   const searchScope = selectedTrader ? selectedTrader[`name_${locale}`] || selectedTrader.name_en : traderId;
 
@@ -405,6 +407,11 @@ export function QuestListPage({
                 getObjectivesFromEntry(entry),
                 locale,
               );
+              const keyword = activeQuery.toLowerCase();
+              const alternateName = keyword && ![questName, ...objectiveRows.map(({ text }) => text)]
+                .some((text) => text.toLowerCase().includes(keyword))
+                ? [quest.name_en, quest.normalized_name].find((name) => name.toLowerCase().includes(keyword))
+                : undefined;
               const rewardRows = getRewardRows(
                 getRewardsFromEntry(entry),
                 getExperienceFromEntry(entry),
@@ -420,8 +427,13 @@ export function QuestListPage({
                     aria-label={questName} className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-orange-500" />
                   <div className="min-w-0 md:flex md:flex-col md:items-center md:text-center">
                     <h2 className="text-base font-bold text-gray-900 transition group-hover:text-orange-500 dark:text-gray-100 dark:group-hover:text-orange-300">
-                      {questName}
+                      <SearchMatch text={questName} query={activeQuery} />
                     </h2>
+                    {alternateName ? (
+                      <p className="mt-1 break-words text-xs text-gray-600 dark:text-gray-300" lang="en">
+                        <SearchMatch text={alternateName} query={activeQuery} />
+                      </p>
+                    ) : null}
                     <div className="mt-1.5 space-y-2">
                       <p className="truncate text-xs text-gray-500 dark:text-gray-400">
                         {copy.minLevel}: {quest.min_player_level ?? "-"}
@@ -443,7 +455,7 @@ export function QuestListPage({
                               {getOptionalObjectiveLabel(locale)}
                             </span>
                           ) : null}
-                          <span>{objective.text}</span>
+                          <span><SearchMatch text={objective.text} query={activeQuery} /></span>
                           {objective.type === "shoot" ? (
                             <Skull
                               aria-hidden="true"

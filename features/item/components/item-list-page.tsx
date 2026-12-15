@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchMatch } from "@/components/shared/search-match";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
 import Link from "next/link";
@@ -219,6 +220,9 @@ export function ItemListPage({
                   ) ?? "",
                 ) ||
                 item.name_en;
+              const keyword = deferredQuery.trim().toLowerCase();
+              const showEnglishMatch = !!keyword && !localizedName.toLowerCase().includes(keyword)
+                && item.name_en.toLowerCase().includes(keyword);
               const previewSize = getPreviewFrameSize(item.width, item.height);
 
               return (
@@ -249,8 +253,13 @@ export function ItemListPage({
 
                   <div className="min-w-0 flex-1">
                     <h2 className="line-clamp-2 text-sm font-semibold text-gray-900 dark:text-white">
-                      {localizedName}
+                      <SearchMatch text={localizedName} query={deferredQuery} />
                     </h2>
+                    {showEnglishMatch ? (
+                      <p className="mt-1 break-words text-xs text-gray-600 dark:text-gray-300" lang="en">
+                        <SearchMatch text={item.name_en} query={deferredQuery} />
+                      </p>
+                    ) : null}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
                         {itemType}

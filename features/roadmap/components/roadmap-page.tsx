@@ -132,6 +132,8 @@ const roadmapCopy = {
     progressLoginRequired: "로그인 사용자만 아이템 목록을 저장할 수 있습니다.",
     notFound: "검색 결과가 없습니다.",
     searchAllTraders: "전체 상인",
+    previousResult: "이전 결과",
+    nextResult: "다음 결과",
     searchResults: (scope: string, count: string) => `${scope}에서 ${count}건`,
     inputWord: "검색어를 입력해주세요.",
     itemProgressTitle: "아이템 체크리스트",
@@ -169,6 +171,8 @@ const roadmapCopy = {
     progressLoginRequired: "Sign in to save item progress.",
     notFound: "No quest found.",
     searchAllTraders: "all traders",
+    previousResult: "Previous result",
+    nextResult: "Next result",
     searchResults: (scope: string, count: string) => `${count} found in ${scope}`,
     inputWord: "Enter a search word.",
     itemProgressTitle: "Item Checklist",
@@ -206,6 +210,8 @@ const roadmapCopy = {
     progressLoginRequired: "ログインユーザーのみアイテムリストを保存できます。",
     notFound: "検索結果がありません。",
     searchAllTraders: "すべてのトレーダー",
+    previousResult: "前の結果",
+    nextResult: "次の結果",
     searchResults: (scope: string, count: string) => `${scope}で ${count}件`,
     inputWord: "検索語を入力してください。",
     itemProgressTitle: "アイテムチェックリスト",
@@ -651,12 +657,20 @@ function RoadmapCanvas({
       return;
     }
 
-    if (!searchMatches.length) return;
+    moveSearchFocus(1);
+    if (searchMatches.length) graphRef.current?.scrollIntoView({ block: "nearest" });
+  }
 
-    const target = searchMatches[(focusedMatchIndex + 1) % searchMatches.length];
+  function moveSearchFocus(direction: -1 | 1) {
+    const count = searchMatches.length;
+    if (!count) return;
+
+    const nextIndex = focusedMatchIndex < 0
+      ? (direction === 1 ? 0 : count - 1)
+      : (focusedMatchIndex + direction + count) % count;
+    const target = searchMatches[nextIndex];
     if (target.id === focusId) scheduleFitView(target.position);
     else replaceQueryParams({ focus: target.id });
-    graphRef.current?.scrollIntoView({ block: "nearest" });
   }
 
   function handleSelectAll() {
@@ -769,6 +783,17 @@ function RoadmapCanvas({
             zoomOnDoubleClick={false}
             className="bg-white dark:bg-[#111418] [--roadmap-grid:rgba(100,116,139,0.28)] dark:[--roadmap-grid:rgba(148,163,184,0.32)]"
           >
+            {searchTerm && searchMatches.length > 0 ? (
+              <Panel position="bottom-center" className="nodrag nopan m-2">
+                <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 shadow-sm dark:border-[#39414d] dark:bg-[#181c21]">
+                  <ActionButton icon={<ChevronLeft className="size-4" />} label={copy.previousResult} onClick={() => moveSearchFocus(-1)} />
+                  <span role="status" className="whitespace-nowrap text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">
+                    {focusedMatchIndex < 0 ? "–" : (focusedMatchIndex + 1).toLocaleString(locale)} / {searchMatches.length.toLocaleString(locale)}
+                  </span>
+                  <ActionButton icon={<ChevronRight className="size-4" />} label={copy.nextResult} onClick={() => moveSearchFocus(1)} />
+                </div>
+              </Panel>
+            ) : null}
             <Panel position="top-left" className="m-3">
               <div className="flex flex-nowrap items-center gap-2 rounded-lg border border-gray-200 bg-white/95 px-2.5 py-2 text-[10px] font-bold text-gray-600 shadow-sm backdrop-blur-sm dark:border-[#2a3038] dark:bg-[#181c21]/95 dark:text-gray-300">
                 {(["level_1", "level_2", "level_3", "level_4"] as const).map(
