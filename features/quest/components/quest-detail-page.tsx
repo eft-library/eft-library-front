@@ -156,6 +156,27 @@ function formatSignedNumber(value: number) {
   return `${value > 0 ? "+" : ""}${value}`;
 }
 
+const deliveryCopy = {
+  ko: {
+    title: "납품 아이템 요약",
+    quantity: (count: string) => `${count}개`,
+    choices: "아래 아이템 중에서 납품",
+    foundInRaid: "인레이드 필수",
+  },
+  en: {
+    title: "Items to hand over",
+    quantity: (count: string) => `×${count}`,
+    choices: "Hand over any of the items below",
+    foundInRaid: "Found in raid required",
+  },
+  ja: {
+    title: "納品アイテム一覧",
+    quantity: (count: string) => `×${count}`,
+    choices: "以下から選んで納品",
+    foundInRaid: "レイド内入手必須",
+  },
+};
+
 export function QuestDetailPage({
   data,
   locale,
@@ -164,6 +185,10 @@ export function QuestDetailPage({
   locale: Locale;
 }) {
   const copy = copyByLocale[locale];
+  const delivery = deliveryCopy[locale];
+  const deliveries = data.objectives.filter((objective) =>
+    objective.type === "giveItem" && objective.items.length > 0,
+  );
   const questName = getLocalizedValue(
     data.quest as unknown as Record<string, unknown>,
     locale,
@@ -251,6 +276,28 @@ export function QuestDetailPage({
 
         <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] md:p-6">
           <SectionTitle>{copy.objectives}</SectionTitle>
+          {deliveries.length > 0 ? (
+            <details open={deliveries.length <= 6} className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-[#39414d] dark:bg-[#20242b] sm:p-4">
+              <summary className="cursor-pointer rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">
+                {delivery.title}
+              </summary>
+              <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+                {deliveries.map((objective) => (
+                  <li key={objective.objective_id} className="min-w-0 space-y-2">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-gray-700 dark:text-gray-200">
+                      {objective.items.length > 1 ? <span>{delivery.choices}</span> : null}
+                      {objective.count !== null ? <span>{delivery.quantity(objective.count.toLocaleString(locale))}</span> : null}
+                      {objective.found_in_raid ? <span className="text-orange-700 dark:text-orange-300">{delivery.foundInRaid}</span> : null}
+                      {objective.optional ? <span>{getOptionalObjectiveLabel(locale)}</span> : null}
+                    </p>
+                    {objective.items.map(({ item, item_type }) => (
+                      <ItemCard key={`${item_type}:${item.id}`} item={item} locale={locale} />
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           <ExpandableList
             items={data.objectives}
             className="mt-5 space-y-4"

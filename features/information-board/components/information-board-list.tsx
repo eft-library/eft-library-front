@@ -28,6 +28,12 @@ const searchLabels = {
   ja: "このページを検索（2文字以上）",
 } satisfies Record<Locale, string>;
 
+const pageResults = {
+  ko: (page: string, count: string) => `${page}페이지에서 ${count}건`,
+  en: (page: string, count: string) => `${count} found on page ${page}`,
+  ja: (page: string, count: string) => `${page}ページ目で ${count}件`,
+};
+
 function getPlainText(value: string) {
   return value
     .replace(/<[^>]*>/g, " ")
@@ -101,6 +107,11 @@ export function InformationBoardList({
             className="h-10 w-full rounded-md border border-gray-300 bg-white pl-10 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-orange-300 dark:border-[#2f3742] dark:bg-[#181c21] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-orange-500"
           />
         </div>
+        {isFiltering ? (
+          <p role="status" className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+            {pageResults[locale](page.toLocaleString(locale), filteredItems.length.toLocaleString(locale))}
+          </p>
+        ) : null}
       </div>
 
       {filteredItems.length > 0 ? (

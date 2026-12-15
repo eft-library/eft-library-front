@@ -34,6 +34,8 @@ const copyByLocale = {
     searchPlaceholder: "이름을 최소 2글자 입력하세요",
     noResults: "검색 결과가 없습니다.",
     traderLabel: "트레이더",
+    searchResults: (trader: string, count: string) => `${trader}에서 ${count}건`,
+    searchAll: "로드맵에서 전체 상인 검색",
   },
   en: {
     findLocation: "Find location",
@@ -46,6 +48,8 @@ const copyByLocale = {
     searchPlaceholder: "Enter at least 2 characters",
     noResults: "No matching quests found.",
     traderLabel: "Trader",
+    searchResults: (trader: string, count: string) => `${count} found for ${trader}`,
+    searchAll: "Search all traders in the roadmap",
   },
   ja: {
     findLocation: "位置を探す",
@@ -58,6 +62,8 @@ const copyByLocale = {
     searchPlaceholder: "2文字以上入力してください",
     noResults: "一致するクエストがありません。",
     traderLabel: "トレーダー",
+    searchResults: (trader: string, count: string) => `${trader}で ${count}件`,
+    searchAll: "ロードマップですべてのトレーダーを検索",
   },
 } as const;
 
@@ -295,6 +301,8 @@ export function QuestListPage({
   const copy = copyByLocale[locale];
   const [query, setQuery] = useListSearchQuery();
   const deferredQuery = useDeferredValue(query);
+  const selectedTrader = data.trader_list.find((trader) => trader.normalized_name === traderId);
+  const searchScope = selectedTrader ? selectedTrader[`name_${locale}`] || selectedTrader.name_en : traderId;
 
   const filteredQuests = useMemo(() => {
     const keyword = deferredQuery.trim().toLowerCase();
@@ -358,10 +366,22 @@ export function QuestListPage({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-label={copy.searchPlaceholder}
               placeholder={copy.searchPlaceholder}
               className="h-10 w-full rounded-md border border-gray-300 bg-white pl-10 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-orange-300 dark:border-[#2f3742] dark:bg-[#181c21] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-orange-500"
             />
           </label>
+          {deferredQuery.trim().length >= 2 ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <p role="status" className="text-gray-600 dark:text-gray-300">
+                {copy.searchResults(searchScope, filteredQuests.length.toLocaleString(locale))}
+              </p>
+              <Link href={{ pathname: "/roadmap", query: { q: query.trim() } }}
+                className="rounded-sm font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
+                {copy.searchAll}
+              </Link>
+            </div>
+          ) : null}
         </section>
 
         <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">

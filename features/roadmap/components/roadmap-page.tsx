@@ -131,6 +131,8 @@ const roadmapCopy = {
     progressLoadFailed: "아이템 진행 목록을 불러오지 못했습니다.",
     progressLoginRequired: "로그인 사용자만 아이템 목록을 저장할 수 있습니다.",
     notFound: "검색 결과가 없습니다.",
+    searchAllTraders: "전체 상인",
+    searchResults: (scope: string, count: string) => `${scope}에서 ${count}건`,
     inputWord: "검색어를 입력해주세요.",
     itemProgressTitle: "아이템 체크리스트",
     itemProgressKappa: "수집가 (Collector)",
@@ -166,6 +168,8 @@ const roadmapCopy = {
     progressLoadFailed: "Failed to load item progress.",
     progressLoginRequired: "Sign in to save item progress.",
     notFound: "No quest found.",
+    searchAllTraders: "all traders",
+    searchResults: (scope: string, count: string) => `${count} found in ${scope}`,
     inputWord: "Enter a search word.",
     itemProgressTitle: "Item Checklist",
     itemProgressKappa: "Collector",
@@ -201,6 +205,8 @@ const roadmapCopy = {
     progressLoadFailed: "アイテム進行リストを読み込めませんでした。",
     progressLoginRequired: "ログインユーザーのみアイテムリストを保存できます。",
     notFound: "検索結果がありません。",
+    searchAllTraders: "すべてのトレーダー",
+    searchResults: (scope: string, count: string) => `${scope}で ${count}件`,
     inputWord: "検索語を入力してください。",
     itemProgressTitle: "アイテムチェックリスト",
     itemProgressKappa: "Collector",
@@ -409,8 +415,10 @@ function RoadmapCanvas({
   const onlyKappa = params.get("kappa") === "1";
   const [selectedAffinityTypes, setSelectedAffinityTypes] = useState<QuestAffinityType[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useListSearchQuery();
-  const [searchIndex, setSearchIndex] = useState(0);
+  const [searchQuery, setSearchQuery] = useListSearchQuery({
+    write: (values) => replaceQueryParams({ ...values, focus: null }),
+  });
+  const focusId = params.get("focus");
   const { notice, showNotice } = useTransientNotice();
   const [progressData, setProgressData] = useState<ProgressItemResponse | null>(null);
   const [progressOwner, setProgressOwner] = useState<string | undefined>();
@@ -419,19 +427,24 @@ function RoadmapCanvas({
   const [selectedRebirthItems, setSelectedRebirthItems] = useState<string[]>([]);
   const completedRef = useRef<Set<string>>(new Set());
   const fitViewFrameRef = useRef<number | null>(null);
+  const graphRef = useRef<HTMLElement>(null);
 
-  const scheduleFitView = useCallback(() => {
+  const scheduleFitView = useCallback((position?: RoadmapFlowNode["position"]) => {
     if (fitViewFrameRef.current !== null) {
       cancelAnimationFrame(fitViewFrameRef.current);
     }
 
     fitViewFrameRef.current = requestAnimationFrame(() => {
       fitViewFrameRef.current = requestAnimationFrame(() => {
-        fitView({ padding: 0.12 });
+        if (position) {
+          void fitBounds({ x: position.x, y: position.y, width: 300, height: 220 });
+        } else {
+          void fitView({ padding: 0.12 });
+        }
         fitViewFrameRef.current = null;
       });
     });
-  }, [fitView]);
+  }, [fitBounds, fitView]);
 
   useEffect(() => {
     return () => {
@@ -541,6 +554,21 @@ function RoadmapCanvas({
     () => createEdges(roadmap.edge_info, visibleNodeIds, dimmedNodeIds),
     [roadmap.edge_info, visibleNodeIds, dimmedNodeIds],
   );
+  const searchTerm = searchQuery.trim().toLowerCase();
+  const searchMatches = useMemo(() => {
+    if (!searchTerm) return [];
+    return nodes.filter(
+      (node) =>
+        !node.data.hiddenByKappa &&
+        [node.data.name_en, node.data.name_ko, node.data.name_ja].some((name) =>
+          name.toLowerCase().includes(searchTerm),
+        ),
+    );
+  }, [nodes, searchTerm]);
+
+  const focusedMatchIndex = searchMatches.findIndex((node) => node.id === focusId);
+  const focusedPosition = searchMatches[focusedMatchIndex]?.position;
+
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<RoadmapFlowNode>(nodes);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<RoadmapFlowEdge>(edges);
   const stats = useMemo(() => getStats(nodes, completed, traderIds), [nodes, completed, traderIds]);
@@ -557,8 +585,11 @@ function RoadmapCanvas({
       })),
     );
     setFlowEdges(edges);
-    scheduleFitView();
-  }, [nodes, edges, scheduleFitView, setFlowEdges, setFlowNodes]);
+  }, [nodes, edges, setFlowEdges, setFlowNodes]);
+
+  useEffect(() => {
+    scheduleFitView(focusedPosition);
+  }, [nodes, focusedPosition, scheduleFitView]);
 
   useEffect(() => {
     setFlowNodes((currentNodes) =>
@@ -571,10 +602,6 @@ function RoadmapCanvas({
       })),
     );
   }, [completedSet, setFlowNodes]);
-
-  useEffect(() => {
-    setSearchIndex(0);
-  }, [onlyKappa, searchQuery, tabState]);
 
   async function handleSave() {
     if (!accessToken) {
@@ -618,18 +645,6 @@ function RoadmapCanvas({
     }
   }
 
-  const searchTerm = searchQuery.trim().toLowerCase();
-  const searchMatches = useMemo(() => {
-    if (!searchTerm) return [];
-    return flowNodes.filter(
-      (node) =>
-        !node.data.hiddenByKappa &&
-        [node.data.name_en, node.data.name_ko, node.data.name_ja].some((name) =>
-          name.toLowerCase().includes(searchTerm),
-        ),
-    );
-  }, [flowNodes, searchTerm]);
-
   function handleSearch() {
     if (!searchTerm) {
       showNotice(copy.inputWord);
@@ -638,9 +653,10 @@ function RoadmapCanvas({
 
     if (!searchMatches.length) return;
 
-    const target = searchMatches[searchIndex % searchMatches.length];
-    setSearchIndex((current) => current + 1);
-    fitBounds({ x: target.position.x, y: target.position.y, width: 300, height: 220 });
+    const target = searchMatches[(focusedMatchIndex + 1) % searchMatches.length];
+    if (target.id === focusId) scheduleFitView(target.position);
+    else replaceQueryParams({ focus: target.id });
+    graphRef.current?.scrollIntoView({ block: "nearest" });
   }
 
   function handleSelectAll() {
@@ -660,7 +676,7 @@ function RoadmapCanvas({
   }
 
   function handleTraderChange(value: string) {
-    replaceQueryParams({ trader: value === "all" ? null : value });
+    replaceQueryParams({ trader: value === "all" ? null : value, focus: null });
   }
 
   function handleAffinityToggle(affinityType: QuestAffinityType) {
@@ -700,16 +716,25 @@ function RoadmapCanvas({
           onSearch={handleSearch}
           onSave={handleSave}
           onSelectAll={handleSelectAll}
-          onToggleKappa={() => replaceQueryParams({ kappa: onlyKappa ? null : "1" })}
+          onToggleKappa={() => replaceQueryParams({ kappa: onlyKappa ? null : "1", focus: null })}
           onToggleAffinity={handleAffinityToggle}
           onClearAffinity={() => setSelectedAffinityTypes([])}
           onUnselectAll={handleUnselectAll}
           setSearchQuery={setSearchQuery}
         />
 
-        {searchTerm && flowNodes.length > 0 && !searchMatches.length ? (
+        {searchTerm ? (
+          <p role="status" className="text-sm text-gray-600 dark:text-gray-300">
+            {copy.searchResults(
+              [activeTrader ? getLocalizedName(activeTrader, locale) : copy.searchAllTraders, onlyKappa ? copy.kappa : null].filter(Boolean).join(" · "),
+              searchMatches.length.toLocaleString(locale),
+            )}
+          </p>
+        ) : null}
+
+        {searchTerm && nodes.length > 0 && !searchMatches.length ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
-            <p role="status">{copy.notFound}</p>
+            <p>{copy.notFound}</p>
             <ClearFilterButton locale={locale} value={searchQuery.trim()} onClear={() => setSearchQuery("")} />
             {activeTrader ? (
               <ClearFilterButton
@@ -720,14 +745,14 @@ function RoadmapCanvas({
               />
             ) : null}
             {onlyKappa ? (
-              <ClearFilterButton locale={locale} label={copy.kappaFilter} onClear={() => replaceQueryParams({ kappa: null })} />
+              <ClearFilterButton locale={locale} label={copy.kappaFilter} onClear={() => replaceQueryParams({ kappa: null, focus: null })} />
             ) : null}
           </div>
         ) : null}
 
         <StatsPanel copy={copy} onlyKappa={onlyKappa} stats={stats} />
 
-        <section className="h-[500px] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] sm:h-[620px] lg:h-[720px]">
+        <section ref={graphRef} className="h-[500px] scroll-mt-16 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] sm:h-[620px] lg:h-[720px]">
           <ReactFlow<RoadmapFlowNode, RoadmapFlowEdge>
             nodes={flowNodes}
             edges={flowEdges}
@@ -738,7 +763,7 @@ function RoadmapCanvas({
             }
             nodeTypes={nodeTypes}
             nodesDraggable={false}
-            fitView
+            fitView={!focusedPosition}
             minZoom={0.03}
             maxZoom={2}
             zoomOnDoubleClick={false}

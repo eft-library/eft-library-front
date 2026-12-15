@@ -186,12 +186,13 @@ export function ItemListPage({
 
         <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="text-sm text-gray-500 dark:text-gray-400">
+            <p role="status" className="text-sm text-gray-600 dark:text-gray-300">
+              {itemTabs.find((tab) => tab.slug === itemType)?.label ?? labels.title} ·{" "}
               <span className="font-bold text-gray-900 dark:text-gray-100">
-                {filteredItems.length}
+                {filteredItems.length.toLocaleString(labels.locale)}
               </span>{" "}
-              / {items.length}
-            </div>
+              / {items.length.toLocaleString(labels.locale)}
+            </p>
             <div className="w-full max-w-md">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

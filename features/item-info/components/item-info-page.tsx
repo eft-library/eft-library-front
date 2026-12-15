@@ -1299,6 +1299,12 @@ function StimEffectPanel({
   );
 }
 
+const itemUseTitle = {
+  ko: "퀘스트 납품·은신처 건설 사용처",
+  en: "Used for quest handovers and hideout construction",
+  ja: "クエスト納品・隠れ家建設の用途",
+};
+
 export function ItemInfoPage({
   item,
   locale,
@@ -1333,6 +1339,12 @@ export function ItemInfoPage({
     (reward) => reward.reward_type === "offer_unlock",
   );
   const hideoutConstructions = item.hideout_constructions ?? [];
+  const handoverQuests = [...new Map(questRequirements
+    .filter(({ objective, quest }) => objective?.type === "giveItem" && quest.normalized_name)
+    .map(({ quest }) => [quest.normalized_name, quest])).values()];
+  const constructionStations = [...new Map(hideoutConstructions
+    .filter(({ hideout }) => hideout.normalized_name)
+    .map(({ hideout }) => [hideout.normalized_name, hideout])).values()];
   const questCraftUnlockRewards = item.quest_craft_unlock_rewards ?? [];
   const bossDrops = item.boss_drops ?? [];
   const compatibleWeapons = item.compatible_weapons ?? [];
@@ -1347,6 +1359,41 @@ export function ItemInfoPage({
           </div>
           <HorizontalAdBanner />
         </div>
+
+        {handoverQuests.length > 0 || constructionStations.length > 0 ? (
+          <section aria-labelledby="item-uses" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-[#252830] sm:p-5">
+            <h2 id="item-uses" className="text-base font-bold">{itemUseTitle[locale]}</h2>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              {handoverQuests.length > 0 ? (
+                <div className="min-w-0">
+                  <h3 className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{copy.groups.questRequirements}</h3>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {handoverQuests.map((quest) => (
+                      <li key={quest.id} className="min-w-0 max-w-full">
+                        <QuestLink quest={quest} locale={locale} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {constructionStations.length > 0 ? (
+                <div className="min-w-0">
+                  <h3 className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{copy.groups.hideoutConstructions}</h3>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {constructionStations.map((station) => (
+                      <li key={station.id}>
+                        <Link href={`/hideout/${station.normalized_name}`}
+                          className="inline-block rounded-sm font-semibold text-orange-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
+                          {getEntityName(station, locale)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
 
         <DetailCard item={item} itemName={itemName}>
           <DetailGroup
