@@ -128,6 +128,57 @@ function StationIcon({
   return <Hammer className="h-8 w-8" style={{ color }} />;
 }
 
+const hideoutFilterCopy = {
+  ko: {
+    station: "시설",
+    items: "필요 아이템",
+    allItems: "전체 필요 아이템",
+    stationCount: (count: number) => `시설 ${count}곳`,
+    itemCount: (count: number) => `${count}개 항목`,
+    remaining: "남은 요구량",
+    total: "전체 요구량",
+    search: "아이템 검색",
+    inRaid: "인레이드만",
+    missing: "부족한 아이템만",
+    clearInRaid: "인레이드만 해제",
+    clearMissing: "부족한 아이템만 해제",
+    showTotal: "전체 요구량 보기",
+    empty: "조건에 맞는 필요 아이템이 없습니다.",
+  },
+  en: {
+    station: "Stations",
+    items: "Required items",
+    allItems: "All required items",
+    stationCount: (count: number) => `${count} ${count === 1 ? "station" : "stations"}`,
+    itemCount: (count: number) => `${count} ${count === 1 ? "item" : "items"}`,
+    remaining: "Remaining",
+    total: "Total required",
+    search: "Search items",
+    inRaid: "Found in raid only",
+    missing: "Missing items only",
+    clearInRaid: "Clear found-in-raid filter",
+    clearMissing: "Clear missing items filter",
+    showTotal: "Show total required",
+    empty: "No required items match these filters.",
+  },
+  ja: {
+    station: "施設",
+    items: "必要アイテム",
+    allItems: "すべての必要アイテム",
+    stationCount: (count: number) => `施設 ${count}件`,
+    itemCount: (count: number) => `${count}件`,
+    remaining: "残りの必要数",
+    total: "合計必要数",
+    search: "アイテムを検索",
+    inRaid: "レイド内入手のみ",
+    missing: "不足アイテムのみ",
+    clearInRaid: "レイド内入手フィルターを解除",
+    clearMissing: "不足アイテムフィルターを解除",
+    showTotal: "合計必要数を表示",
+    empty: "条件に一致する必要アイテムがありません。",
+  },
+} satisfies Record<Locale, object>;
+
 function getStationHref(station: string, search: string) {
   const params = new URLSearchParams(search);
   params.delete("tab");
@@ -166,55 +217,54 @@ function StationSelector({
   isAuthenticated: boolean;
   onChangeAllItem: (item: HideoutAllItemRequirement, count: number) => void;
 }) {
+  const copy = hideoutFilterCopy[locale];
   const stationSearch = useSearchParams().toString();
 
   return (
     <section className="rounded-lg border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-700/40 dark:bg-[#20252d]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-slate-700/50 dark:bg-[#171b21]">
+        <div className="inline-flex flex-wrap rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-slate-700/50 dark:bg-[#171b21]">
           <button
             type="button"
             aria-pressed={tabState === "station"}
             onClick={() => onTabChange("station")}
-            className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
+            className={`h-9 rounded-md px-2 text-sm font-semibold transition sm:px-4 ${
               tabState === "station"
                 ? "bg-blue-600 text-white shadow-sm"
                 : "text-gray-600 hover:bg-white dark:text-gray-300 dark:hover:bg-slate-700/50"
             }`}
           >
-            Station
+            {copy.station}
           </button>
           <button
             type="button"
             aria-pressed={tabState === "items"}
             onClick={() => onTabChange("items")}
-            className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
+            className={`h-9 rounded-md px-2 text-sm font-semibold transition sm:px-4 ${
               tabState === "items"
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-gray-600 hover:bg-white dark:text-gray-300 dark:hover:bg-slate-700/50"
             }`}
           >
-            Items
+            {copy.items}
           </button>
           <button
             type="button"
             aria-pressed={tabState === "all-items"}
             onClick={() => onTabChange("all-items")}
-            className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
+            className={`h-9 rounded-md px-2 text-sm font-semibold transition sm:px-4 ${
               tabState === "all-items"
                 ? "bg-amber-600 text-white shadow-sm"
                 : "text-gray-600 hover:bg-white dark:text-gray-300 dark:hover:bg-slate-700/50"
             }`}
           >
-            All Items
+            {copy.allItems}
           </button>
         </div>
         <span className="text-xs text-gray-500 dark:text-gray-400">
           {tabState === "station"
-            ? `${stations.length} stations`
-            : tabState === "items"
-              ? `${itemRequirements.length} items`
-              : `${allItemRequirements.length} items`}
+            ? copy.stationCount(stations.length)
+            : copy.itemCount(tabState === "items" ? itemRequirements.length : allItemRequirements.length)}
         </span>
       </div>
       <div className="max-h-[560px] overflow-y-auto pr-1">
@@ -407,6 +457,7 @@ function AllItemsPanel({
   isAuthenticated: boolean;
   onChangeItem: (item: HideoutAllItemRequirement, count: number) => void;
 }) {
+  const copy = hideoutFilterCopy[locale];
   const [searchQuery, setSearchQuery] = useListSearchQuery();
   const searchParams = useSearchParams();
   const quantityMode = isAuthenticated && searchParams.get("quantity") !== "total"
@@ -483,6 +534,7 @@ function AllItemsPanel({
           <div className="inline-flex rounded-md bg-gray-100 p-1 dark:bg-[#171b21]">
             <button
               type="button"
+              aria-pressed={quantityMode === "remaining"}
               onClick={() => replaceQueryParams({ quantity: null })}
               disabled={!isAuthenticated}
               className={`rounded px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
@@ -491,10 +543,11 @@ function AllItemsPanel({
                   : "text-gray-600 dark:text-gray-300"
               }`}
             >
-              남은 요구량
+              {copy.remaining}
             </button>
             <button
               type="button"
+              aria-pressed={quantityMode === "total"}
               onClick={() => replaceQueryParams({ quantity: "total" })}
               className={`rounded px-3 py-1.5 text-xs font-semibold transition ${
                 quantityMode === "total"
@@ -502,7 +555,7 @@ function AllItemsPanel({
                   : "text-gray-600 dark:text-gray-300"
               }`}
             >
-              전체 요구량
+              {copy.total}
             </button>
           </div>
           <label className="relative min-w-56 flex-1">
@@ -511,8 +564,8 @@ function AllItemsPanel({
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              aria-label="아이템 검색"
-              placeholder="아이템 검색"
+              aria-label={copy.search}
+              placeholder={copy.search}
               className="h-9 w-full rounded-md border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-blue-400 dark:border-slate-700 dark:bg-[#171b21] dark:text-white"
             />
           </label>
@@ -525,7 +578,7 @@ function AllItemsPanel({
               onChange={(event) => replaceQueryParams({ inRaid: event.target.checked ? "1" : null })}
               className="accent-red-600"
             />
-            인레이드만
+            {copy.inRaid}
           </label>
           <label className="inline-flex cursor-pointer items-center gap-2">
             <input
@@ -534,10 +587,10 @@ function AllItemsPanel({
               onChange={(event) => replaceQueryParams({ missing: event.target.checked ? "1" : null })}
               className="accent-orange-600"
             />
-            부족한 아이템만
+            {copy.missing}
           </label>
           <span className="ml-auto text-gray-500 dark:text-gray-400">
-            {visibleItems.length}개 항목
+            {copy.itemCount(visibleItems.length)}
           </span>
         </div>
         {!isAuthenticated ? (
@@ -670,20 +723,20 @@ function AllItemsPanel({
 
       {visibleItems.length === 0 ? (
         <div className="rounded-lg bg-gray-50 p-8 text-center text-sm text-gray-500 dark:bg-[#171b21] dark:text-gray-400">
-          <p>조건에 맞는 필요 아이템이 없습니다.</p>
+          <p>{copy.empty}</p>
           {items.length > 0 ? (
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {searchQuery.trim() ? (
                 <ClearFilterButton locale={locale} value={searchQuery.trim()} onClear={() => setSearchQuery("")} />
               ) : null}
               {inRaidOnly ? (
-                <ClearFilterButton locale={locale} label="인레이드만 해제" onClear={() => replaceQueryParams({ inRaid: null })} />
+                <ClearFilterButton locale={locale} label={copy.clearInRaid} onClear={() => replaceQueryParams({ inRaid: null })} />
               ) : null}
               {missingOnly ? (
-                <ClearFilterButton locale={locale} label="부족한 아이템만 해제" onClear={() => replaceQueryParams({ missing: null })} />
+                <ClearFilterButton locale={locale} label={copy.clearMissing} onClear={() => replaceQueryParams({ missing: null })} />
               ) : null}
               {quantityMode === "remaining" ? (
-                <ClearFilterButton locale={locale} label="전체 요구량 보기" onClear={() => replaceQueryParams({ quantity: "total" })} />
+                <ClearFilterButton locale={locale} label={copy.showTotal} onClear={() => replaceQueryParams({ quantity: "total" })} />
               ) : null}
             </div>
           ) : null}

@@ -2,8 +2,11 @@
 
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
+import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 import { Check, ChevronLeft, ChevronRight, EyeOff, Link2, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import type { Locale } from "@/i18n/config";
 import type { Achievement } from "./api";
@@ -40,13 +43,12 @@ function RichLine({ line }: { line: string }) {
   });
 }
 
-function readFilters(): Filters {
-  const params = new URLSearchParams(location.search);
+function readFilters(params: Pick<URLSearchParams, "get">, q: string): Filters {
   return {
     topic: topics.find((value) => value === params.get("topic")) ?? "all",
     rarity: rarities.find((value) => value === params.get("rarity")) ?? "all",
     sort: sorts.find((value) => value === params.get("sort")) ?? "topic",
-    q: params.get("q")?.slice(0, 120) ?? "",
+    q,
     rewards: params.get("rewards") === "1",
     incomplete: params.get("incomplete") === "1",
   };
@@ -67,7 +69,12 @@ export function AchievementPage({ achievements, locale }: { achievements: Achiev
 
 function AchievementList({ achievements, locale }: { achievements: Achievement[]; locale: Locale }) {
   const t = copy[locale];
-  const [filters, setFilters] = useState(defaults);
+  const params = useSearchParams();
+  const [query, , , commitQuery] = useListSearchQuery({
+    maxLength: 120,
+    write: (values) => replaceQueryParams(values, { clearHash: true }),
+  });
+  const filters = readFilters(params, query);
   const [progress, setProgress] = useState<Progress>(initialProgress);
   const [ready, setReady] = useState(false);
   const [mobileFilters, setMobileFilters] = useState(false);
@@ -88,7 +95,6 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
       let hash = "";
       try { hash = decodeURIComponent(location.hash.slice(1)); } catch {}
       setAnchor(hash);
-      setFilters(readFilters());
     }
     sync();
     try { setProgress(readProgress(JSON.parse(localStorage.getItem(storageKey) ?? "null"), ids)); } catch {}
@@ -98,33 +104,40 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
     return () => { removeEventListener("hashchange", sync); removeEventListener("popstate", sync); };
   }, [ids]);
 
+  function writeFilters(changes: Partial<Filters>, preserveHash = false) {
+    const next = { ...filters, ...changes };
+    commitQuery(next.q, {
+      topic: next.topic === defaults.topic ? null : next.topic,
+      rarity: next.rarity === defaults.rarity ? null : next.rarity,
+      sort: next.sort === defaults.sort ? null : next.sort,
+      rewards: next.rewards ? "1" : null,
+      incomplete: next.incomplete ? "1" : null,
+    }, preserveHash ? replaceQueryParams : undefined);
+  }
+
+  const anchorCard = anchor ? achievements.find((item) => item.anchor_slug === anchor) : undefined;
+  const anchorVisible = !!anchorCard && matches(anchorCard, filters, completed);
+  const revealAnchor = useEffectEvent(() => {
+    writeFilters({ ...defaults, sort: filters.sort }, true);
+  });
+
   useEffect(() => {
-    if (!ready || !anchor) return;
-    const card = achievements.find((item) => item.anchor_slug === anchor);
-    if (!card) return;
-    setFilters((current) => {
-      if (matches(card, current, new Set([...Object.keys(progress.profiles[progress.active]?.done ?? {}), ...(progress.manual[progress.active] ?? [])]))) return current;
-      return { ...defaults, sort: current.sort };
+    if (!ready || !anchorCard) return;
+    if (!anchorVisible) {
+      revealAnchor();
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(anchorCard.anchor_slug)?.scrollIntoView({ block: "start" });
+      setAnchor("");
     });
-    const frame = requestAnimationFrame(() => { document.getElementById(anchor)?.scrollIntoView({ block: "start" }); setAnchor(""); });
     return () => cancelAnimationFrame(frame);
-  }, [achievements, anchor, progress, ready]);
+  }, [anchorCard, anchorVisible, ready]);
 
   useEffect(() => {
     if (dialogOpen && dialog.current) dialog.current.showModal();
   }, [dialogOpen]);
-
-  function writeFilters(changes: Partial<Filters>) {
-    const next = { ...filters, ...changes };
-    setFilters(next);
-    const url = new URL(location.href);
-    url.hash = "";
-    for (const key of ["topic", "rarity", "sort", "q", "rewards", "incomplete"] as const) {
-      if (next[key] === defaults[key]) url.searchParams.delete(key);
-      else url.searchParams.set(key, typeof next[key] === "boolean" ? "1" : String(next[key]));
-    }
-    history.replaceState(null, "", url);
-  }
 
   function updateProgress(next: Progress) {
     setProgress(next);

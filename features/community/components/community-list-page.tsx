@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn, PenLine, Search } from "lucide-react";
@@ -34,7 +35,7 @@ export function CommunityListPage({ category }: CommunityListPageProps) {
   );
   const [list, setList] = useState<CommunityListResponse | null>(null);
   const [side, setSide] = useState<CommunitySideResponse | null>(null);
-  const [keyword, setKeyword] = useState("");
+  const [keyword, setKeyword] = useListSearchQuery({ submit: true });
   const [isLoading, setIsLoading] = useState(true);
   const [listAttempt, setListAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -136,9 +137,8 @@ export function CommunityListPage({ category }: CommunityListPageProps) {
     if (!word) {
       return;
     }
-    router.push(
-      `/community/search?search_type=all&word=${encodeURIComponent(word)}&page=1&from=${currentCategory}`,
-    );
+    const params = new URLSearchParams({ search_type: "all", q: word, page: "1", from: currentCategory });
+    router.push(`/community/search?${params}`);
   }
 
   return (

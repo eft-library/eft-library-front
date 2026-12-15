@@ -1,4 +1,5 @@
 "use client";
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import Image from "next/image";
 import { Box, Trash2 } from "lucide-react";
 import { weaponPreviewImage } from "../default-preset";
@@ -28,7 +29,14 @@ export function BuildsHub() {
   const mine = b.screen === "mine";
   const { listPage: page, setListPage: setPage, updateList } = b;
   const queryString = useSearchParams();
-  const search = (queryString.get("word") ?? "").slice(0, 200).trim();
+  const [input, setInput, urlQuery, commitQuery] = useListSearchQuery({
+    submit: true,
+    legacyWord: true,
+    maxLength: 200,
+    scope: b.screen,
+    write: updateList,
+  });
+  const search = urlQuery.trim();
   const sort = queryString.get("sort") === "best" ? "best" : "latest";
   const requestedPeriod = queryString.get("period");
   const period = requestedPeriod === "week" || requestedPeriod === "all" ? requestedPeriod : "month";
@@ -132,8 +140,7 @@ export function BuildsHub() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            const word = String(new FormData(e.currentTarget).get("word") ?? "").trim();
-            updateList({ word, page: null });
+            commitQuery(input.trim(), { page: null });
             setSelection({ scope: "", ids: new Set() });
           }}
           className="mb-5 flex flex-wrap items-center gap-2 lg:flex-nowrap"
@@ -146,11 +153,11 @@ export function BuildsHub() {
             )}
             className={`${buildField.replace("w-full", "")} h-10 min-w-0 flex-1 basis-48 text-sm`}
             maxLength={200}
-            key={search}
-            name="word"
-            defaultValue={search}
+            value={input}
             onChange={(e) => {
-              if (!e.target.value && search) updateList({ word: null, page: null });
+              const value = e.target.value;
+              if (!value && search) commitQuery("", { page: null });
+              else setInput(value);
             }}
             placeholder={b.t(
               "빌드 제목 검색",

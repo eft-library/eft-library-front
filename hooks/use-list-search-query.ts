@@ -4,21 +4,56 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 
-export function useListSearchQuery() {
-  const urlQuery = useSearchParams().get("q") ?? "";
-  const [query, setQuery] = useState(urlQuery);
+type QueryParams = Record<string, string | null>;
+
+interface ListSearchOptions {
+  submit?: boolean;
+  legacyWord?: boolean;
+  maxLength?: number;
+  scope?: string;
+  write?: (values: QueryParams) => void;
+}
+
+function readQuery(
+  params: Pick<URLSearchParams, "get">,
+  legacyWord: boolean,
+  maxLength?: number,
+) {
+  const value = params.get("q") ?? (legacyWord ? params.get("word") : null) ?? "";
+  return maxLength === undefined ? value : value.slice(0, maxLength);
+}
+
+export function useListSearchQuery({
+  submit = false,
+  legacyWord = false,
+  maxLength,
+  scope,
+  write = replaceQueryParams,
+}: ListSearchOptions = {}) {
+  const urlQuery = readQuery(useSearchParams(), legacyWord, maxLength);
+  const [input, setInput] = useState({ scope, urlQuery, value: urlQuery });
+  const sameInputSource = input.scope === scope && (!submit || input.urlQuery === urlQuery);
+  const query = sameInputSource ? input.value : urlQuery;
 
   useEffect(() => {
-    // A navigation snapshot can arrive after another keystroke.
-    if ((new URLSearchParams(window.location.search).get("q") ?? "") === urlQuery) {
-      setQuery(urlQuery);
+    // Ignore a router snapshot that arrived after a newer URL update.
+    if (readQuery(new URLSearchParams(window.location.search), legacyWord, maxLength) === urlQuery) {
+      setInput((current) => {
+        if (submit && current.scope === scope && current.urlQuery === urlQuery) return current;
+        return { scope, urlQuery, value: urlQuery };
+      });
     }
-  }, [urlQuery]);
+  }, [legacyWord, maxLength, scope, submit, urlQuery]);
 
-  function updateQuery(value: string) {
-    setQuery(value);
-    replaceQueryParams({ q: value });
+  function commitQuery(value: string, params: QueryParams = {}, writeParams = write) {
+    setInput({ scope, urlQuery, value });
+    writeParams({ ...params, ...(legacyWord ? { word: null } : {}), q: value });
   }
 
-  return [query, updateQuery] as const;
+  function updateQuery(value: string) {
+    if (submit) setInput({ scope, urlQuery, value });
+    else commitQuery(value);
+  }
+
+  return [query, updateQuery, urlQuery, commitQuery] as const;
 }

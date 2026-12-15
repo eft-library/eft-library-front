@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -193,15 +194,13 @@ export function ModdingPage({
   const copy = moddingCopy[locale];
   const weaponId = builds.screen === "editor" ? routeWeaponId : null;
   const { listPage, setListPage, updateList } = builds;
-  const urlWord = useSearchParams().get("word") ?? "";
-  const [word, setWord] = useState(urlWord);
-
-  useEffect(() => {
-    // Navigation can publish an older snapshot while a new character is being typed.
-    if ((new URLSearchParams(window.location.search).get("word") ?? "") === urlWord) {
-      setWord(urlWord);
-    }
-  }, [urlWord]);
+  const [word, setWord] = useListSearchQuery({
+    legacyWord: true,
+    write(values) {
+      const currentPage = Number(new URLSearchParams(window.location.search).get("page"));
+      updateList({ ...values, page: null }, currentPage <= 1);
+    },
+  });
   const weapons = useQuery({
     queryKey: ["modding", "weapons"],
     queryFn: ({ signal }) => getWeapons(signal),
@@ -297,11 +296,7 @@ export function ModdingPage({
                 <div className="w-full sm:w-80">
                   <SearchField
                     value={word}
-                    onChange={(value) => {
-                      setWord(value);
-                      const currentPage = Number(new URLSearchParams(window.location.search).get("page"));
-                      updateList({ word: value, page: null }, currentPage <= 1);
-                    }}
+                    onChange={setWord}
                     placeholder={copy.searchWeapons}
                     clear={copy.clear}
                   />

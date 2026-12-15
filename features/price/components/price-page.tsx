@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import { SeasonSelect } from "./season-select";
 import { usePriceSeason } from "../hooks/use-price-season";
@@ -261,12 +262,9 @@ async function fetchPriceDetail({ normalized_name: slug, name_en: name }: PriceS
 export function PricePage({ locale }: { locale: Locale }) {
   const copy = copyByLocale[locale];
   const searchParams = useSearchParams();
-  const searchWord = searchParams.get("q") ?? "";
+  const [query, setQuery, searchWord, commitQuery] = useListSearchQuery({ submit: true });
   const priceType = getPriceMode(searchParams.get("mode"));
   const page = getPricePage(searchParams.get("page"));
-  const [queryInput, setQueryInput] = useState({ scope: searchWord, value: searchWord });
-  const query = queryInput.scope === searchWord ? queryInput.value : searchWord;
-  const setQuery = (value: string) => setQueryInput({ scope: searchWord, value });
   const setPage = (next: number) => replaceQueryParams({ page: pricePageParam(next) });
   const setPriceType = (mode: PriceMode) => replaceQueryParams({ mode: priceModeParam(mode), page: null });
   const [selectedItem, setSelectedItem] = useState<PriceSearchIndexItem | null>(
@@ -417,9 +415,7 @@ export function PricePage({ locale }: { locale: Locale }) {
               className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
-                const value = query.trim();
-                setQuery(value);
-                replaceQueryParams({ q: value, page: null });
+                commitQuery(query.trim(), { page: null });
               }}
             >
               <label className="relative min-w-0 flex-1">
@@ -537,10 +533,7 @@ export function PricePage({ locale }: { locale: Locale }) {
                   <p>{copy.noResults}</p>
                   {searchWord.trim() ? (
                     <div className="mt-3">
-                      <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => {
-                        setQuery("");
-                        replaceQueryParams({ q: null, page: null });
-                      }} />
+                      <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => commitQuery("", { page: null })} />
                     </div>
                   ) : null}
                 </div>

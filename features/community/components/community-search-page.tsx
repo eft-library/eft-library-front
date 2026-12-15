@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,7 +23,6 @@ export function CommunitySearchPage() {
   const { data: session } = useSession();
   const locale = useAppStore((state) => state.uiLocale);
   const [result, setResult] = useState<CommunitySearchResponse | null>(null);
-  const [word, setWord] = useState(searchParams.get("word") ?? "");
   const [searchType, setSearchType] = useState(
     searchParams.get("search_type") ?? "all",
   );
@@ -31,13 +31,24 @@ export function CommunitySearchPage() {
   const [attempt, setAttempt] = useState(0);
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
-  const queryWord = searchParams.get("word") ?? "";
   const queryType = searchParams.get("search_type") ?? "all";
   const fromCategory = getValidCommunityCategory(searchParams.get("from"));
-  const fromQuery = `&from=${fromCategory}`;
+  function navigateSearch(values: Record<string, string | null>) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(values)) {
+      if (value) params.set(key, value);
+    }
+    router.push(`/community/search?${params}`);
+  }
+
+  const [word, setWord, queryWord, commitQuery] = useListSearchQuery({
+    submit: true,
+    legacyWord: true,
+    scope: queryType,
+    write: navigateSearch,
+  });
 
   useEffect(() => {
-    setWord(queryWord);
     setSearchType(queryType);
   }, [queryType, queryWord]);
 
@@ -75,15 +86,11 @@ export function CommunitySearchPage() {
     if (!nextWord) {
       return;
     }
-    router.push(
-      `/community/search?search_type=${searchType}&word=${encodeURIComponent(nextWord)}&page=1${fromQuery}`,
-    );
+    commitQuery(nextWord, { search_type: searchType, page: "1", from: fromCategory });
   }
 
   function changePage(nextPage: number) {
-    router.push(
-      `/community/search?search_type=${queryType}&word=${encodeURIComponent(queryWord)}&page=${nextPage}${fromQuery}`,
-    );
+    navigateSearch({ q: queryWord, search_type: queryType, page: String(nextPage), from: fromCategory });
   }
 
   return (
