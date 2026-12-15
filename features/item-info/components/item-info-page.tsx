@@ -818,10 +818,12 @@ function HideoutPill({
   hideout,
   locale,
   levelLabel,
+  linkToLevel = false,
 }: {
   hideout: RelatedHideoutInfo;
   locale: Locale;
   levelLabel: string;
+  linkToLevel?: boolean;
 }) {
   const name = getEntityName(hideout, locale);
   const color = getLevelColor(hideout.level);
@@ -848,7 +850,9 @@ function HideoutPill({
 
   return (
     <Link
-      href={`/hideout/${hideout.normalized_name}`}
+      href={linkToLevel && hideout.level != null
+        ? `/hideout/${hideout.normalized_name}?level=${hideout.level}#hideout-level`
+        : `/hideout/${hideout.normalized_name}`}
       target="_blank"
       rel="noreferrer"
     >
@@ -1300,23 +1304,6 @@ function StimEffectPanel({
   );
 }
 
-const itemUseTitle = {
-  ko: "퀘스트 납품·은신처 건설 사용처",
-  en: "Used for quest handovers and hideout construction",
-  ja: "クエスト納品・隠れ家建設の用途",
-};
-
-function groupUsages<T>(entries: T[], keyFor: (entry: T) => string) {
-  const groups = new Map<string, [T, ...T[]]>();
-  for (const entry of entries) {
-    const key = keyFor(entry);
-    const group = groups.get(key);
-    if (group) group.push(entry);
-    else groups.set(key, [entry]);
-  }
-  return [...groups.values()];
-}
-
 export function ItemInfoPage({
   item,
   locale,
@@ -1351,15 +1338,6 @@ export function ItemInfoPage({
     (reward) => reward.reward_type === "offer_unlock",
   );
   const hideoutConstructions = item.hideout_constructions ?? [];
-  const handoverQuests = groupUsages(
-    questRequirements.filter(({ objective, quest }) => objective?.type === "giveItem" && quest.normalized_name),
-    ({ quest }) => quest.normalized_name,
-  );
-  const constructionStations = groupUsages(
-    hideoutConstructions.filter(({ hideout }) => hideout.normalized_name),
-    ({ hideout }) => hideout.normalized_name,
-  );
-  const number = new Intl.NumberFormat(locale);
   const questCraftUnlockRewards = item.quest_craft_unlock_rewards ?? [];
   const bossDrops = item.boss_drops ?? [];
   const compatibleWeapons = item.compatible_weapons ?? [];
@@ -1375,70 +1353,6 @@ export function ItemInfoPage({
           </div>
           <HorizontalAdBanner />
         </div>
-
-        {handoverQuests.length > 0 || constructionStations.length > 0 ? (
-          <section aria-labelledby="item-uses" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-[#252830] sm:p-5">
-            <h2 id="item-uses" className="text-base font-bold">{itemUseTitle[locale]}</h2>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {handoverQuests.length > 0 ? (
-                <div className="min-w-0">
-                  <h3 className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{copy.groups.questRequirements}</h3>
-                  <ul className="space-y-2 text-sm">
-                    {handoverQuests.map((requirements) => {
-                      const { quest } = requirements[0];
-                      return (
-                        <li key={quest.id} className="min-w-0 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-900/45">
-                          <QuestLink quest={quest} locale={locale} />
-                          <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                            {requirements.map(({ objective }) => objective && (
-                              <li key={objective.objective_id} className="flex flex-wrap items-center gap-x-2">
-                                {objective.count != null ? <span>×{number.format(objective.count)}</span> : null}
-                                {objective.found_in_raid ? <RaidRequiredBadge label={copy.labels.foundInRaid} /> : null}
-                                {objective.optional ? <span>{getOptionalObjectiveLabel(locale)}</span> : null}
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-              {constructionStations.length > 0 ? (
-                <div className="min-w-0">
-                  <h3 className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{copy.groups.hideoutConstructions}</h3>
-                  <ul className="space-y-2 text-sm">
-                    {constructionStations.map((requirements) => {
-                      const station = requirements[0].hideout;
-                      return (
-                        <li key={station.id} className="min-w-0 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-900/45">
-                          <Link href={`/hideout/${station.normalized_name}`}
-                            className="inline-block rounded-sm font-semibold text-orange-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
-                            {getEntityName(station, locale)}
-                          </Link>
-                          <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                            {requirements.map(({ id, hideout, quantity, in_raid }) => (
-                              <li key={id} className="flex flex-wrap items-center gap-x-2">
-                                {hideout.level != null ? (
-                                  <Link href={`/hideout/${station.normalized_name}?level=${hideout.level}#hideout-level`}
-                                    className="rounded-sm font-semibold text-orange-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
-                                    {copy.labels.level} {number.format(hideout.level)}
-                                  </Link>
-                                ) : null}
-                                {quantity != null ? <span>×{number.format(quantity)}</span> : null}
-                                {in_raid ? <RaidRequiredBadge label={copy.labels.foundInRaid} /> : null}
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
 
         <DetailCard item={item} itemName={itemName}>
           <DetailGroup
@@ -2090,6 +2004,7 @@ export function ItemInfoPage({
             <CompactRelationRow key={construction.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <HideoutPill
+                  linkToLevel
                   hideout={construction.hideout}
                   locale={locale}
                   levelLabel={copy.labels.level}
