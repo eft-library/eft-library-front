@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
+import { DetailRouteFallback } from "@/components/shared/detail-route-fallback";
 import { getItemSectionConfig, isItemTypeSlug } from "@/features/item/config";
 import { ItemListRoute } from "@/features/item/route";
 import { getUserLocale } from "@/i18n/locale";
@@ -25,7 +27,15 @@ export async function generateMetadata({
   });
 }
 
-export default async function Page({
+export default function Page({ params }: { params: Promise<{ type: string }> }) {
+  return (
+    <Suspense fallback={<DetailRouteFallback />}>
+      <PageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PageContent({
   params,
 }: {
   params: Promise<{ type: string }>;

@@ -1,6 +1,6 @@
-import { connection } from "next/server";
-
+import { Suspense } from "react";
 import { QuestListPage } from "@/features/quest/components/quest-list-page";
+import { DetailRouteFallback } from "@/components/shared/detail-route-fallback";
 import { getQuestListWithTrader } from "@/features/quest/api";
 import { getUserLocale } from "@/i18n/locale";
 import { createPageMetadata, fallbackMetadata } from "@/lib/seo/metadata";
@@ -29,12 +29,19 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<DetailRouteFallback />}>
+      <PageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PageContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
   const locale = await getUserLocale();
   const data = await getQuestListWithTrader(id);

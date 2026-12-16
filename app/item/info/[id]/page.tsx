@@ -1,6 +1,6 @@
-import { connection } from "next/server";
-
+import { Suspense } from "react";
 import { getItemInfo } from "@/features/item-info/api";
+import { DetailRouteFallback } from "@/components/shared/detail-route-fallback";
 import { ItemInfoRoute } from "@/features/item-info/route";
 import { createPageMetadata, fallbackMetadata } from "@/lib/seo/metadata";
 
@@ -27,12 +27,19 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<DetailRouteFallback />}>
+      <PageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PageContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const { id } = await params;
 
   return <ItemInfoRoute itemId={id} />;
