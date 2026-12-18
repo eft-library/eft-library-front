@@ -24,6 +24,7 @@ import {
 import { useAuthRecovery } from "@/lib/auth/use-auth-recovery";
 import { useWsStore } from "@/store/ws-store";
 import Logo from "@/assets/navi/logo";
+import { AppInstallButton } from "@/components/shared/app-install-button";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { NotificationMenu } from "@/components/shared/notification-menu";
 import type { Locale } from "@/i18n/config";
@@ -347,8 +348,8 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur dark:border-[#3a4048] dark:bg-[#292d35]/95">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:gap-5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center [&_svg]:h-auto [&_svg]:w-28 min-[400px]:[&_svg]:w-[172px]">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 max-[359px]:gap-1 max-[359px]:px-2 sm:gap-5 sm:px-6 lg:px-8">
+        <Link href="/" className="flex shrink-0 items-center [&_svg]:h-auto [&_svg]:w-28 max-[359px]:[&_svg]:w-24 min-[480px]:[&_svg]:w-[172px]">
           <Logo width={172} height={32} />
         </Link>
 
@@ -456,6 +457,7 @@ export function SiteHeader({
             {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+        <AppInstallButton locale={locale} />
       </div>
 
       {isMobileOpen ? (

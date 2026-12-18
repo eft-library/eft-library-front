@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EFT Library · 프론트 코드 지도</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f5f6f8, #191b20);
+      --card: light-dark(white, #24272f);
+      --line: light-dark(#d7dce4, #40454e);
+      --ink: light-dark(#171b26, #f3f5fa);
+      --muted: light-dark(#535c70, #bbc2d0);
+      --a: light-dark(#ac4600, #ffab62);
+      --green: light-dark(#006b60, #67dfcc);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.55 system-ui;
+      display: grid;
+      grid-template-columns: 255px 1fr;
+    }
+    aside {
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 24px 16px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      min-width: 0;
+      padding: clamp(18px, 4vw, 64px);
+      max-width: 1450px;
+      width: 100%;
+      margin: auto;
+      margin-top: 0;
+    }
+    small,
+    h3 {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    strong {
+      color: var(--a);
+      letter-spacing: 2px;
+    }
+    h1 {
+      font: 700 32px monospace;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    h2 {
+      margin: 30px 0 12px;
+      font-size: 17px;
+    }
+    button,
+    input {
+      color: inherit;
+      background: var(--card);
+      font: 13px/1.55 monospace;
+      border-radius: 9px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--a);
+      outline-offset: -2px;
+    }
+    input {
+      margin: 18px 0 8px;
+      width: 100%;
+    }
+    nav {
+      overflow: auto;
+    }
+    nav button {
+      display: block;
+      width: 100%;
+      border-color: transparent;
+      padding: 7px;
+    }
+    button[aria-current="true"],
+    .focus {
+      color: var(--a);
+      background: color-mix(in srgb, var(--a) 9%, var(--card));
+      border: 1px solid var(--a);
+    }
+    .stats,
+    .flow,
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .stats span,
+    .chips span {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 5px 10px;
+      background: var(--card);
+    }
+    .flow {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .flow button {
+      color: var(--ink);
+    }
+    code {
+      color: var(--green);
+      overflow-wrap: anywhere;
+    }
+    .graph {
+      display: grid;
+      grid-template-columns: 1fr 30px 1.1fr 30px 1fr;
+      align-items: center;
+      text-align: center;
+      color: var(--a);
+    }
+    .column {
+      display: grid;
+      gap: 6px;
+      color: var(--ink);
+      min-width: 0;
+      max-height: 350px;
+      overflow: auto;
+      padding: 3px;
+    }
+    .focus {
+      padding: 20px 12px;
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+      font: 600 14px/1.6 monospace;
+    }
+    .focus small,
+    button small {
+      display: block;
+      font: 11px system-ui;
+      margin-top: 4px;
+    }
+    .chips {
+      font: 12px monospace;
+    }
+    details {
+      margin-top: 14px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    p {
+      color: var(--muted);
+    }
+    @media (max-width: 790px) {
+      body {
+        display: block;
+      }
+      aside {
+        height: 200px;
+        position: static;
+        padding: 12px;
+      }
+      input {
+        margin: 8px 0;
+      }
+      nav {
+        display: flex;
+        gap: 5px;
+      }
+      nav button {
+        white-space: nowrap;
+        width: auto;
+      }
+      .graph {
+        display: flex;
+        flex-direction: column;
+      }
+      .column,
+      .focus {
+        width: 100%;
+      }
+      .graph b {
+        transform: rotate(90deg);
+      }
+    }
+  </style>
+  <aside>
+    <strong>EFT LIBRARY</strong><small id="count"></small
+    ><input
+      id="search"
+      type="search"
+      aria-label="페이지 검색"
+      placeholder="라우트 검색"
+    />
+    <nav></nav>
+  </aside>
+  <main>
+    <strong>FRONTEND / 코드 지도</strong>
+    <h1></h1>
+    <div class="stats"></div>
+    <h2>페이지에서 API까지</h2>
+    <small
+      >API별 가장 짧은 import 경로입니다. 파일을 누르면 아래에서 연결 관계를 볼
+      수 있어요.</small
+    >
+    <div id="routes"></div>
+    <h2>파일 연결</h2>
+    <div class="graph">
+      <div class="column" id="parents"></div>
+      <b>→</b>
+      <div class="focus"></div>
+      <b>→</b>
+      <div class="column" id="imports"></div>
+    </div>
+    <h2>선택한 파일의 JSX 태그</h2>
+    <div class="chips"></div>
+    <p>
+      페이지에서 시작해 로컬 TS·TSX의 정적 import, re-export, 문자열 동적
+      import와 타입 참조를 추적합니다. API는 apiEndpoints 속성 참조 기준입니다.
+      공통 레이아웃의 암묵적 연결과 실제 실행 순서는 표시하지 않습니다.
+    </p>
+  </main>
+  <script>
+    const { pages, files } = /*GRAPH*/ null;
+    const $ = (selector) => document.querySelector(selector);
+    const route = (f) => f.slice(3, -9) || "/";
+    const name = (f) => f.split("/").pop();
+    function add(parent, tag, text, click) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      if (click) el.onclick = click;
+      parent.append(el);
+      return el;
+    }
+    let page;
+    function menu() {
+      const nav = $("nav");
+      nav.replaceChildren();
+      for (const f of pages.filter((f) =>
+        route(f).toLowerCase().includes($("#search").value.toLowerCase()),
+      )) {
+        const btn = add(nav, "button", route(f), () => show(f));
+        btn.setAttribute("aria-current", String(f === page));
+      }
+      if (!nav.childElementCount) add(nav, "p", "일치하는 페이지가 없습니다.");
+    }
+    function focusFile(f) {
+      const info = files[f];
+      $(".focus").textContent = f;
+      add($(".focus"), "small", info.client ? "use client" : "일반 모듈");
+      for (const path of info.api) add($(".focus"), "code", " " + path);
+      for (const [id, title, list] of [
+        [
+          "#parents",
+          "이 파일을 가져오는 곳",
+          Object.keys(files).filter((x) => files[x].imports.includes(f)),
+        ],
+        ["#imports", "가져오는 파일", info.imports],
+      ]) {
+        const col = $(id);
+        col.replaceChildren();
+        add(col, "h3", title + " · " + list.length);
+        for (const x of list) {
+          const b = add(col, "button", name(x), () => focusFile(x));
+          add(b, "small", x.slice(0, -name(x).length));
+        }
+      }
+      $(".chips").replaceChildren();
+      for (const tag of info.ui) add($(".chips"), "span", tag);
+      if (!info.ui.length) add($(".chips"), "small", "JSX 컴포넌트 태그 없음");
+    }
+    function show(f) {
+      page = f;
+      menu();
+      $("h1").textContent = route(f);
+      const paths = new Map([[f, [f]]]),
+        apis = new Map();
+      for (const [x, chain] of paths) {
+        for (const api of files[x].api)
+          if (!apis.has(api)) apis.set(api, chain);
+        for (const y of files[x].imports)
+          if (!paths.has(y)) paths.set(y, [...chain, y]);
+      }
+      $(".stats").replaceChildren();
+      for (const label of [
+        "연결 파일 " + paths.size,
+        "클라이언트 진입점 " +
+          [...paths.keys()].filter((x) => files[x].client).length,
+        "API 참조 " + apis.size,
+      ])
+        add($(".stats"), "span", label);
+      const box = $("#routes");
+      box.replaceChildren();
+      let dest = box,
+        i = 0;
+      for (const [api, chain] of apis) {
+        if (i++ === 4) {
+          dest = add(box, "details", "");
+          add(dest, "summary", "나머지 " + (apis.size - 4) + "개 경로 보기");
+        }
+        const row = add(dest, "div", "");
+        row.className = "flow";
+        for (const x of chain) {
+          add(row, "button", name(x), () => focusFile(x)).title = x;
+          add(row, "span", "→");
+        }
+        add(row, "code", api);
+      }
+      if (!apis.size) add(box, "p", "확인된 API 참조가 없습니다.");
+      focusFile(files[f].imports.find((x) => x.startsWith("features/")) || f);
+    }
+    $("#count").textContent =
+      pages.length +
+      "개 페이지 · " +
+      Object.keys(files).length +
+      "개 연결 파일";
+    $("#search").oninput = menu;
+    show("app/dashboard/page.tsx");
+  </script>
+</html>
