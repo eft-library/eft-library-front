@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { getStationSVG } from "@/assets/hideout/hideoutSvg";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CopyTextButton } from "@/components/shared/copy-text-button";
@@ -9,6 +10,7 @@ import type { ReactNode } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Copy,
   ExternalLink,
@@ -42,6 +44,7 @@ import type {
 } from "@/types/api/quest";
 
 const COLLAPSED_ITEM_COUNT = 20;
+const DELIVERY_CHOICE_LIMIT = 10;
 
 // The V3 response currently has no localized names for this flooring reward.
 const customizationFallbackNames: Readonly<Partial<Record<string, string>>> = {
@@ -157,7 +160,7 @@ function getLocalizedValue(
 }
 
 function formatSignedNumber(value: number) {
-  return `${value > 0 ? "+" : ""}${value}`;
+  return `${value < 0 ? "−" : "+"}${Math.abs(value).toLocaleString()}`;
 }
 
 const deliveryCopy = {
@@ -215,7 +218,8 @@ export function QuestDetailPage({
   const sharedObjectiveIndex = data.objectives.findIndex(({ objective_id }) => objective_id === sharedObjective);
   useEffect(() => {
     if (sharedObjectiveIndex < 0) return;
-    document.getElementById(`objective-${sharedObjective}`)?.scrollIntoView({ block: "start" });
+    const target = Array.from(document.querySelectorAll<HTMLElement>("[id^=objective-]")).find((element) => element.id === `objective-${sharedObjective}` && element.getClientRects().length > 0);
+    target?.scrollIntoView({ block: "start" });
   }, [sharedObjective, sharedObjectiveIndex]);
 
   const copyNotice = useTransientNotice();
@@ -321,41 +325,36 @@ export function QuestDetailPage({
         <HorizontalAdBanner />
 
         <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21] md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <SectionTitle>{copy.objectives}</SectionTitle>
-            {deliveries.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => void copyDeliveryList()}
-                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:border-orange-500 hover:text-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:border-slate-600 dark:text-gray-200 dark:hover:text-orange-200"
-              >
-                <Copy className="size-4" aria-hidden="true" />
-                {delivery.copy}
-              </button>
-            ) : null}
-          </div>
+          <SectionTitle>{copy.objectives}</SectionTitle>
           {deliveries.length > 0 ? (
             <p role="status" className={copyNotice.notice ? "mt-2 text-sm text-gray-600 dark:text-gray-300" : "sr-only"}>
               {copyNotice.notice}
             </p>
           ) : null}
           {deliveries.length > 0 ? (
-            <details open={deliveries.length <= 6} className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-[#39414d] dark:bg-[#20242b] sm:p-4">
-              <summary className="cursor-pointer rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">
-                {delivery.title}
+            <details className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-[#39414d] dark:bg-[#20242b] sm:p-4">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2"><ChevronRight aria-hidden="true" className="size-4 transition-transform [details[open]_&]:rotate-90" />{delivery.title}</span>
+              <button
+                type="button"
+                onClick={(event) => { event.preventDefault(); event.stopPropagation(); void copyDeliveryList(); }}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:border-orange-500 hover:text-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:border-slate-600 dark:text-gray-200 dark:hover:text-orange-200"
+              >
+                <Copy className="size-4" aria-hidden="true" />
+                {delivery.copy}
+              </button>
               </summary>
               <ul className="mt-3 grid gap-3 lg:grid-cols-2">
                 {deliveries.map((objective) => (
-                  <li key={objective.objective_id} className="min-w-0 space-y-2">
+                  <li key={objective.objective_id} className={cn("min-w-0 space-y-2", objective.items.length > 1 && "lg:col-span-2")}>
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-gray-700 dark:text-gray-200">
                       {objective.items.length > 1 ? <span>{delivery.choices}</span> : null}
                       {objective.count !== null ? <span>{delivery.quantity(objective.count.toLocaleString(locale))}</span> : null}
                       {objective.found_in_raid ? <span className="text-orange-700 dark:text-orange-300">{delivery.foundInRaid}</span> : null}
                       {objective.optional ? <span>{getOptionalObjectiveLabel(locale)}</span> : null}
                     </p>
-                    {objective.items.map(({ item, item_type }) => (
-                      <ItemCard key={`${item_type}:${item.id}`} item={item} locale={locale} />
-                    ))}
+                    <ExpandableList items={objective.items} limit={DELIVERY_CHOICE_LIMIT} className={objective.items.length > 1 ? "grid gap-3 lg:grid-cols-2" : "grid gap-3"} copy={copy}
+                      getKey={({item,item_type}) => `${item_type}:${item.id}`} renderItem={({item}) => <ItemCard item={item} locale={locale} />} />
                   </li>
                 ))}
               </ul>
@@ -365,7 +364,7 @@ export function QuestDetailPage({
             key={sharedObjective ?? ""}
             initiallyExpanded={sharedObjectiveIndex >= COLLAPSED_ITEM_COUNT}
             items={data.objectives}
-            className="mt-5 space-y-4"
+            className="mt-5 space-y-2"
             copy={copy}
             getKey={(objective) => objective.objective_id}
             renderItem={(objective) => (
@@ -386,9 +385,9 @@ export function QuestDetailPage({
               />
             </RewardPhase>
           ) : null}
-          <RewardPhase title={copy.finishRewards} className="mt-5">
-            <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-              <div className="grid min-w-0 content-start gap-6">
+          <RewardPhase title={data.start_rewards.customizations.length ? copy.finishRewards : undefined} className="mt-5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap gap-2">
                 {data.quest.experience !== null && data.quest.experience !== undefined ? (
                   <ExperienceReward
                     title={copy.experience}
@@ -411,7 +410,7 @@ export function QuestDetailPage({
                   />
                 ) : null}
               </div>
-              <div className="grid min-w-0 content-start gap-6">
+              <div className="min-w-0">
                 {data.finish_rewards.items.length > 0 ? (
                   <RewardItemSection
                     title={copy.items}
@@ -478,6 +477,7 @@ function ExpandableList<T>({
   getKey,
   renderItem,
   initiallyExpanded = false,
+  limit = COLLAPSED_ITEM_COUNT,
 }: {
   items: T[];
   className: string;
@@ -485,12 +485,13 @@ function ExpandableList<T>({
   getKey: (item: T, index: number) => string | number;
   renderItem: (item: T, index: number) => ReactNode;
   initiallyExpanded?: boolean;
+  limit?: number;
 }) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
-  const shouldCollapse = items.length > COLLAPSED_ITEM_COUNT;
+  const shouldCollapse = items.length > limit;
   const visibleItems =
-    expanded || !shouldCollapse ? items : items.slice(0, COLLAPSED_ITEM_COUNT);
-  const hiddenCount = Math.max(items.length - COLLAPSED_ITEM_COUNT, 0);
+    expanded || !shouldCollapse ? items : items.slice(0, limit);
+  const hiddenCount = Math.max(items.length - limit, 0);
 
   return (
     <div className={className}>
@@ -512,9 +513,11 @@ function ExpandableList<T>({
 function ExpandableChildren({
   children,
   copy,
+  className = "mt-3 grid min-w-0 gap-2",
 }: {
   children: ReactNode;
   copy: (typeof copyByLocale)[Locale];
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const childrenArray = Children.toArray(children);
@@ -526,7 +529,7 @@ function ExpandableChildren({
   const hiddenCount = Math.max(childrenArray.length - COLLAPSED_ITEM_COUNT, 0);
 
   return (
-    <div className="mt-3 grid min-w-0 gap-2">
+    <div className={className}>
       {visibleChildren}
       {shouldCollapse ? (
         <ShowMoreButton
@@ -591,95 +594,116 @@ function ObjectiveCard({
   );
 
   const href = getObjectiveLiveMapHref(objective);
-  const locationButton = (className: string) => href && (
-    <a href={href} target="_blank" rel="noopener noreferrer"
-      className={cn(objectiveLocationStyle, "gap-[6px] rounded-[8px] font-bold whitespace-nowrap", className)}>
-      <MapPin aria-hidden="true" strokeWidth={2.2} className="size-[16px]" />
-      {copy.findLocation}
-    </a>
-  );
+  const locationButton = (className: string) =>
+    href && (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          objectiveLocationStyle,
+          "gap-[6px] rounded-[8px] font-bold whitespace-nowrap",
+          className,
+        )}
+      >
+        <MapPin aria-hidden="true" strokeWidth={2.2} className="size-[16px]" />
+        {copy.findLocation}
+      </a>
+    );
   return (
-    <article id={`objective-${objective.objective_id}`} className="scroll-mt-20 rounded-lg border border-gray-200 bg-gray-50 p-3.5 md:p-4 dark:border-[#2a3038] dark:bg-[#20242b]">
+    <article
+      id={`objective-${objective.objective_id}`}
+      className="group scroll-mt-20 rounded-[10px] bg-[#f4f5f7] px-3 py-3.5 md:p-4 dark:bg-[#1e2229]"
+    >
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-yellow-400">
           <Star className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-x-[12px] gap-y-[8px]">
-          <p className="min-w-0 md:flex-[1_1_260px] text-sm leading-6 text-gray-800 dark:text-gray-200">
-            {objective.optional ? (
-              <span className="mr-1 inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-xs font-bold leading-none text-teal-700 align-[1px] dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200">
-                {getOptionalObjectiveLabel(locale)}
-              </span>
-            ) : null}
-            {description}
-            {objective.type === "shoot" ? (
-              <Skull
-                aria-hidden="true"
-                className="mx-1 inline h-4 w-4 align-[-2px] text-red-500 dark:text-red-400"
+            <p className="min-w-0 flex-[1_1_260px] text-[15px] font-medium leading-6 text-gray-900 dark:text-gray-100">
+              {objective.optional ? (
+                <span className="mr-1 inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-xs font-bold leading-none text-teal-700 align-[1px] dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200">
+                  {getOptionalObjectiveLabel(locale)}
+                </span>
+              ) : null}
+              {description}
+              {objective.type === "shoot" ? (
+                <Skull
+                  aria-hidden="true"
+                  className="mx-1 inline h-4 w-4 align-[-2px] text-red-500 dark:text-red-400"
+                />
+              ) : objective.count ? (
+                " "
+              ) : null}
+              {objective.count ? (
+                <span className="whitespace-nowrap font-black text-orange-600 dark:text-orange-300">
+                  ×{objective.count.toLocaleString()}
+                </span>
+              ) : null}
+              <CopyTextButton
+                variant="icon"
+                locale={locale}
+                getText={() => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("objective", objective.objective_id);
+                  url.hash = "";
+                  return url.href;
+                }}
               />
-            ) : objective.count ? (
-              " "
-            ) : null}
-            {objective.count ? (
-              <span className="font-medium">
-                x{objective.count.toLocaleString()}
-              </span>
-            ) : null}
-          </p>
-          <CopyTextButton locale={locale} getText={() => {
-            const url = new URL(window.location.href);
-            url.searchParams.set("objective", objective.objective_id);
-            url.hash = "";
-            return url.href;
-          }} />
-          {locationButton("hidden h-[32px] shrink-0 px-[12px] text-[13px] md:inline-flex")}
+            </p>
+            {locationButton(
+              "hidden h-[32px] shrink-0 px-[12px] text-[13px] md:inline-flex",
+            )}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-              {objective.type}
-            </span>
-            {objective.found_in_raid !== null ? (
-              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold text-gray-600 dark:bg-[#181c21] dark:text-gray-300">
-                {copy.foundInRaid}: {objective.found_in_raid ? "Yes" : "No"}
-              </span>
-            ) : null}
-          </div>
-          {objective.items.length > 0 ? (
-            <QuestItemSection
-              title={copy.items}
-              items={objective.items.map((item) => item.item)}
-              locale={locale}
-            />
-          ) : null}
-          {objective.required_keys.length > 0 ? (
+          {objective.maps.length > 0 && (
+            <Link
+              href={`/map-of-tarkov/${objective.maps[0].normalized_name}`}
+              title={objective.maps
+                .map((map) =>
+                  getLocalizedValue(
+                    map as unknown as Record<string, unknown>,
+                    locale,
+                    "name",
+                    map.name_en,
+                  ),
+                )
+                .join(" · ")}
+              className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#e9ebef] py-[3px] pl-2 pr-2.5 text-[12.5px] font-bold text-gray-600 hover:text-orange-700 dark:bg-[#2a313b] dark:text-slate-300 dark:hover:text-orange-300"
+            >
+              <MapPin size={14} aria-hidden="true" />
+              {objective.maps.length >= 8
+                ? objectiveLabels[locale].allMaps
+                : objective.maps.length >= 4
+                  ? objectiveLabels[locale].maps(objective.maps.length)
+                  : objective.maps
+                      .map((map) =>
+                        getLocalizedValue(
+                          map as unknown as Record<string, unknown>,
+                          locale,
+                          "name",
+                          map.name_en,
+                        ),
+                      )
+                      .join(" · ")}
+            </Link>
+          )}
+          {objective.required_keys.length > 0 && (
             <QuestItemSection
               title={copy.keys}
               items={objective.required_keys}
               locale={locale}
+              keys
             />
-          ) : null}
-          {objective.maps.length > 0 ? (
-            <div className="mt-4">
-              <h3 className="text-sm font-bold">{copy.maps}</h3>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {objective.maps.map((map) => (
-                  <Link
-                    key={map.id}
-                    href={`/map-of-tarkov/${map.normalized_name}`}
-                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition hover:border-orange-300 hover:text-orange-500 dark:border-[#2a3038] dark:bg-[#181c21] dark:text-gray-300 dark:hover:border-orange-500 dark:hover:text-orange-300"
-                  >
-                    {getLocalizedValue(
-                      map as unknown as Record<string, unknown>,
-                      locale,
-                      "name",
-                      map.name_en,
-                    )}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          )}
+          {objective.items.length > 0 && (
+            <QuestItemSection
+              title={copy.items}
+              items={objective.items.map(({ item }) => item)}
+              locale={locale}
+              foundInRaid={objective.found_in_raid === true}
+            />
+          )}
         </div>
       </div>
       {locationButton("mt-[14px] flex h-[40px] w-full text-[14px] md:hidden")}
@@ -733,49 +757,339 @@ function QuestRelationSection({
   );
 }
 
+const objectiveLabels = {
+  ko: {
+    maps: (n: number) => `지도 ${n}곳`,
+    allMaps: "모든 지도",
+    anyOf: (n: number) => `${n}종 중 선택`,
+    anyItem: "아무 아이템",
+    raid: "인레이드 필수",
+  },
+  en: {
+    maps: (n: number) => `${n} maps`,
+    allMaps: "All maps",
+    anyOf: (n: number) => `Any of ${n}`,
+    anyItem: "Any item",
+    raid: "Found in raid",
+  },
+  ja: {
+    maps: (n: number) => `${n}マップ`,
+    allMaps: "全マップ",
+    anyOf: (n: number) => `${n}種から選択`,
+    anyItem: "任意のアイテム",
+    raid: "レイド内入手必須",
+  },
+};
+
 function QuestItemSection({
   title,
   items,
   locale,
+  keys = false,
+  foundInRaid = false,
 }: {
   title: string;
   items: QuestDetailItem[];
   locale: Locale;
+  keys?: boolean;
+  foundInRaid?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const labels = objectiveLabels[locale];
+  const tiles = !keys && items.length >= 5;
+  const visible = tiles && !expanded ? items.slice(0, 10) : items;
+  return (
+    <div className="mt-3">
+      <h3 className="mb-1.5 flex flex-wrap items-center gap-2 text-xs font-extrabold text-gray-500 dark:text-gray-400">
+        {foundInRaid && (
+          <span className="rounded bg-orange-100 px-1.5 py-px text-[11.5px] text-orange-700 dark:bg-orange-500/15 dark:text-orange-400">
+            {labels.raid}
+          </span>
+        )}
+        {!keys && items.length > 1 && items.length <= 200
+          ? labels.anyOf(items.length)
+          : title}
+      </h3>
+      {!keys && items.length > 200 ? (
+        <p className="text-sm font-bold">{labels.anyItem}</p>
+      ) : (
+        <div className={cn("flex flex-wrap", tiles ? "gap-1.5" : "gap-2")}>
+          {visible.map((item) => {
+            const name = getLocalizedValue(
+              item as unknown as Record<string, unknown>,
+              locale,
+              "name",
+              item.name_en,
+            );
+            return (
+              <Link
+                key={item.id}
+                href={`/item/info/${item.normalized_name}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={name}
+                aria-label={name}
+                className={cn(
+                  "inline-flex min-w-0 items-center justify-center border border-gray-200 bg-white hover:border-orange-500 focus-visible:outline-2 focus-visible:outline-accent dark:border-[#39414d] dark:bg-[#252a32]",
+                  tiles
+                    ? "size-[46px] rounded-md md:size-[52px]"
+                    : "max-w-full gap-2.5 rounded-lg py-1 pl-1 pr-3",
+                )}
+              >
+                {item.image && (
+                  <Image
+                    unoptimized
+                    src={item.image}
+                    alt=""
+                    width={120}
+                    height={40}
+                    className={cn(
+                      "w-auto shrink-0 object-contain",
+                      tiles
+                        ? "max-h-[42px] max-w-[42px] md:max-h-12 md:max-w-12"
+                        : keys
+                          ? "h-8 max-w-24"
+                          : "h-10 max-w-24 md:max-w-[120px]",
+                    )}
+                  />
+                )}
+                {!tiles && (
+                  <span
+                    className={cn(
+                      "break-words font-medium",
+                      keys ? "text-[13px]" : "text-sm",
+                    )}
+                  >
+                    {name}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+          {tiles && items.length > 10 && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+              className="size-[46px] rounded-md border border-gray-200 bg-white text-[13px] font-black text-orange-700 hover:border-orange-500 focus-visible:outline-2 focus-visible:outline-accent md:size-[52px] dark:border-[#39414d] dark:bg-[#252a32] dark:text-orange-300"
+            >
+              {expanded
+                ? copyByLocale[locale].showLess
+                : `+${items.length - 10}`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const rewardSurface =
+  "border border-gray-200 bg-gray-50 dark:border-[#39414d] dark:bg-[#20242b]";
+const rewardAccent =
+  "text-[15px] font-black text-orange-600 dark:text-orange-300";
+
+function RewardChip({
+  badge,
+  name,
+  value,
+  tone,
+}: {
+  badge: ReactNode;
+  name?: string;
+  value: string;
+  tone: string;
 }) {
   return (
-    <div className="mt-4">
-      <h3 className="text-sm font-bold">{title}</h3>
-      <ExpandableList
-        items={items}
-        className="mt-2 grid gap-2 sm:grid-cols-2"
-        copy={copyByLocale[locale]}
-        getKey={(item) => item.id}
-        renderItem={(item) => <ItemCard item={item} locale={locale} />}
-      />
+    <div
+      className={cn(
+        rewardSurface,
+        "inline-flex min-h-9 max-w-full items-center gap-2 rounded-full pl-1.5 pr-3.5 font-bold md:min-h-10",
+      )}
+    >
+      {badge}
+      {name && <span className="text-sm">{name}</span>}
+      <span className={cn("text-[15px] font-black md:text-base", tone)}>
+        {value}
+      </span>
     </div>
   );
 }
 
 function ExperienceReward({
-  title,
   value,
-  locale,
 }: {
   title: string;
   value: number;
   locale: Locale;
 }) {
   return (
-    <RewardGroup title={title} copy={copyByLocale[locale]}>
-      <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-[#2a3038] dark:bg-[#20242b]">
-        <span className="font-black text-orange-600 dark:text-orange-300">
-          {value.toLocaleString()}
-        </span>
-        <span className="ml-1 font-semibold text-gray-600 dark:text-gray-300">
+    <RewardChip
+      badge={
+        <span className="inline-flex h-7 items-center rounded-full bg-orange-100 px-2 text-xs font-black tracking-wide text-orange-700 dark:bg-[#3b2414] dark:text-orange-400">
           EXP
         </span>
-      </div>
-    </RewardGroup>
+      }
+      value={formatSignedNumber(value)}
+      tone="text-orange-600 dark:text-orange-300"
+    />
+  );
+}
+
+function StandingSection({
+  items,
+  locale,
+}: {
+  title: string;
+  items: QuestRewardStanding[];
+  locale: Locale;
+}) {
+  return items.map(({ trader, standing }) => (
+    <RewardChip
+      key={trader.id}
+      badge={
+        trader.image && (
+          <Image
+            src={trader.image}
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 rounded-full object-cover"
+          />
+        )
+      }
+      name={getLocalizedValue(
+        trader as unknown as Record<string, unknown>,
+        locale,
+        "name",
+        trader.name_en,
+      )}
+      value={formatSignedNumber(standing)}
+      tone={
+        standing < 0
+          ? "text-red-600 dark:text-red-300"
+          : "text-green-600 dark:text-green-300"
+      }
+    />
+  ));
+}
+
+function SkillSection({
+  title,
+  items,
+  locale,
+}: {
+  title: string;
+  items: QuestRewardSkill[];
+  locale: Locale;
+}) {
+  return items.map((item, index) => (
+    <RewardChip
+      key={`${item.name_en}-${index}`}
+      badge={
+        <span className="inline-flex h-7 items-center rounded-full bg-sky-100 px-2 text-xs font-black tracking-wide text-sky-700 dark:bg-[#13304a] dark:text-sky-300">
+          {title}
+        </span>
+      }
+      name={getLocalizedValue(
+        item as unknown as Record<string, unknown>,
+        locale,
+        "name",
+        item.name_en,
+      )}
+      value={formatSignedNumber(item.skill_level)}
+      tone={
+        item.skill_level < 0
+          ? "text-red-600 dark:text-red-300"
+          : "text-green-600 dark:text-green-300"
+      }
+    />
+  ));
+}
+
+function RewardTile({
+  name,
+  image,
+  href,
+  children,
+  fallback,
+}: {
+  name: string;
+  image: string | null;
+  href?: string;
+  children?: ReactNode;
+  fallback?: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="relative grid h-12 w-24 shrink-0 place-items-center overflow-hidden rounded-[3px] md:h-[60px] md:w-[120px]">
+        {image ? (
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="(max-width: 767px) 96px, 120px"
+            className="object-contain"
+          />
+        ) : (
+          fallback
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[15px] font-extrabold leading-[1.35] text-gray-900 group-hover:text-orange-600 dark:text-gray-100 dark:group-hover:text-orange-300">
+          {name}
+        </span>
+        {children && (
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] font-bold text-gray-600 dark:text-gray-400">
+            {children}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const className = cn(
+    rewardSurface,
+    "group flex min-h-14 min-w-0 items-center gap-3 rounded-[10px] py-2 pl-2 pr-3 transition-colors md:min-h-16 md:gap-3.5 md:py-2.5 md:pl-2.5 md:pr-4",
+  );
+  return href ? (
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        className,
+        "hover:border-orange-500 focus-visible:outline-2 focus-visible:outline-accent",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+}
+
+function RewardItemTile({
+  item,
+  locale,
+  children,
+}: {
+  item: QuestDetailItem;
+  locale: Locale;
+  children: ReactNode;
+}) {
+  return (
+    <RewardTile
+      name={getLocalizedValue(
+        item as unknown as Record<string, unknown>,
+        locale,
+        "name",
+        item.name_en,
+      )}
+      image={item.image}
+      href={`/item/info/${item.normalized_name}`}
+    >
+      {children}
+    </RewardTile>
   );
 }
 
@@ -790,49 +1104,15 @@ function RewardItemSection({
 }) {
   return (
     <RewardGroup title={title} copy={copyByLocale[locale]}>
-      {rewards.map((reward) => (
-        <ItemCard
-          key={`${reward.item.id}-${reward.quantity}`}
-          item={reward.item}
+      {rewards.map(({ item, quantity }) => (
+        <RewardItemTile
+          key={`${item.id}-${quantity}`}
+          item={item}
           locale={locale}
-          meta={`x${reward.quantity.toLocaleString()}`}
-        />
+        >
+          <strong className={rewardAccent}>×{quantity.toLocaleString()}</strong>
+        </RewardItemTile>
       ))}
-    </RewardGroup>
-  );
-}
-
-function StandingSection({
-  title,
-  items,
-  locale,
-}: {
-  title: string;
-  items: QuestRewardStanding[];
-  locale: Locale;
-}) {
-  return (
-    <RewardGroup title={title} copy={copyByLocale[locale]}>
-      {items.map((item) => {
-        const traderName = getLocalizedValue(
-          item.trader as unknown as Record<string, unknown>,
-          locale,
-          "name",
-          item.trader.name_en,
-        );
-
-        return (
-          <div
-            key={`${item.trader.id}-${item.standing}`}
-            className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-[#2a3038] dark:bg-[#20242b]"
-          >
-            <span className="font-semibold">{traderName}</span>{" "}
-            <span className="text-lime-600 dark:text-lime-300">
-              {formatSignedNumber(item.standing)}
-            </span>
-          </div>
-        );
-      })}
     </RewardGroup>
   );
 }
@@ -848,17 +1128,45 @@ function OfferSection({
 }) {
   return (
     <RewardGroup title={title} copy={copyByLocale[locale]}>
-      {items.map((item) => (
-        <div key={item.offer_id} className="min-w-0">
-          {item.item ? (
-            <ItemCard item={item.item} locale={locale} meta={`LL${item.level}`} />
-          ) : (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-[#2a3038] dark:bg-[#20242b]">
-              {item.offer_id} · LL{item.level}
-            </div>
-          )}
-        </div>
-      ))}
+      {items.map(({ offer_id, item, trader, level }) => {
+        const name = trader
+          ? getLocalizedValue(
+              trader as unknown as Record<string, unknown>,
+              locale,
+              "name",
+              trader.name_en,
+            )
+          : "";
+        const meta = (
+          <>
+            {trader?.image && (
+              <Image
+                src={trader.image}
+                alt=""
+                width={22}
+                height={22}
+                className="size-[22px] rounded-[5px] object-cover"
+              />
+            )}
+            {name && (
+              <span>{locale === "en" ? `Buy from ${name} at` : name}</span>
+            )}
+            <strong className={rewardAccent}>LL{level}</strong>
+            {name && locale !== "en" && (
+              <span>{locale === "ko" ? "에서 구매" : "で購入"}</span>
+            )}
+          </>
+        );
+        return item ? (
+          <RewardItemTile key={offer_id} item={item} locale={locale}>
+            {meta}
+          </RewardItemTile>
+        ) : (
+          <RewardTile key={offer_id} name={offer_id} image={null}>
+            {meta}
+          </RewardTile>
+        );
+      })}
     </RewardGroup>
   );
 }
@@ -874,47 +1182,44 @@ function CraftSection({
 }) {
   return (
     <RewardGroup title={title} copy={copyByLocale[locale]}>
-      {items.map((item) => (
-        <div key={item.craft_id} className="min-w-0">
-          {item.reward_item ? (
-            <ItemCard
-              item={item.reward_item}
-              locale={locale}
-              meta={`Lv.${item.station_level}`}
-            />
-          ) : (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-[#2a3038] dark:bg-[#20242b]">
-              {item.craft_id} · Lv.{item.station_level}
-            </div>
-          )}
-        </div>
-      ))}
-    </RewardGroup>
-  );
-}
-
-function SkillSection({
-  title,
-  items,
-  locale,
-}: {
-  title: string;
-  items: QuestRewardSkill[];
-  locale: Locale;
-}) {
-  return (
-    <RewardGroup title={title} copy={copyByLocale[locale]}>
-      {items.map((item) => (
-        <div
-          key={`${item.name_en}-${item.skill_level}`}
-          className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm dark:border-[#2a3038] dark:bg-[#20242b]"
-        >
-          <span className="font-semibold">{item.name_en}</span>{" "}
-          <span className="text-lime-600 dark:text-lime-300">
-            +{item.skill_level}
-          </span>
-        </div>
-      ))}
+      {items.map(({ craft_id, station_level, reward_item, station }) => {
+        const name = station
+          ? getLocalizedValue(
+              station as unknown as Record<string, unknown>,
+              locale,
+              "name",
+              station.name_en ?? "",
+            )
+          : "";
+        const meta = (
+          <>
+            {station && (
+              <span className="size-[22px] shrink-0">
+                {station.image ? (
+                  <Image src={station.image} alt="" width={22} height={22} />
+                ) : (
+                  getStationSVG(station.id, 22, 22, "currentColor")
+                )}
+              </span>
+            )}
+            {locale === "en" && <span>Craft at{name ? ` ${name}` : ""}</span>}
+            {locale !== "en" && name && <span>{name}</span>}
+            <strong className={rewardAccent}>Lv.{station_level}</strong>
+            {locale !== "en" && (
+              <span>{locale === "ko" ? "에서 제작" : "で製作"}</span>
+            )}
+          </>
+        );
+        return reward_item ? (
+          <RewardItemTile key={craft_id} item={reward_item} locale={locale}>
+            {meta}
+          </RewardItemTile>
+        ) : (
+          <RewardTile key={craft_id} name={craft_id} image={null}>
+            {meta}
+          </RewardTile>
+        );
+      })}
     </RewardGroup>
   );
 }
@@ -929,9 +1234,19 @@ function RewardGroup({
   copy: (typeof copyByLocale)[Locale];
 }) {
   return (
-    <div className="min-w-0">
-      <h3 className="text-sm font-black text-gray-900 dark:text-gray-100">{title}</h3>
-      <ExpandableChildren copy={copy}>{children}</ExpandableChildren>
+    <div className="mt-5 min-w-0">
+      <h3 className="mb-2 text-sm font-extrabold text-gray-700 dark:text-gray-300">
+        {title}
+        <span className="ml-1 font-bold text-gray-500 dark:text-gray-400">
+          {Children.count(children)}
+        </span>
+      </h3>
+      <ExpandableChildren
+        copy={copy}
+        className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-2.5"
+      >
+        {children}
+      </ExpandableChildren>
     </div>
   );
 }
@@ -941,13 +1256,17 @@ function RewardPhase({
   className,
   children,
 }: {
-  title: string;
+  title?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={cn("rounded-lg border border-gray-200 bg-gray-50/70 p-4 dark:border-[#2a3038] dark:bg-[#15191e]", className)}>
-      <h3 className="mb-4 text-xs font-black uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">{title}</h3>
+    <div className={className}>
+      {title && (
+        <h3 className="mb-3 flex items-center gap-3 text-[15px] font-black after:flex-1 after:border-t after:border-dashed after:border-line">
+          {title}
+        </h3>
+      )}
       {children}
     </div>
   );
@@ -992,38 +1311,43 @@ function CustomizationCard({
     customization.name_en?.trim() ||
     customizationFallbackNames[customization.id] ||
     copyByLocale[locale].unnamedReward;
-  const typeName = getLocalizedValue(
+  const type = getLocalizedValue(
     customization as unknown as Record<string, unknown>,
     locale,
     "customization_type_name",
-    customization.customization_type_name_en ?? customization.customization_type ?? "",
+    customization.customization_type_name_en ??
+      customization.customization_type ??
+      "",
   );
-
   return (
-    <article className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-[#2a3038] dark:bg-[#181c21]">
-      <div className="flex min-w-0 items-center gap-3 p-3">
-        <span className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100 dark:bg-[#20242b]">
-          {customization.image_link ? (
-            <Image src={customization.image_link} alt={name} fill sizes="64px" className="object-contain" />
-          ) : (
-            <Palette className="h-7 w-7 text-gray-400" aria-hidden="true" />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          {typeName ? <small className="block truncate text-[11px] font-bold uppercase tracking-[0.08em] text-orange-600 dark:text-orange-300">{typeName}</small> : null}
-          <strong className="mt-1 block truncate text-sm text-gray-900 dark:text-gray-100">{name}</strong>
-        </span>
-      </div>
-      {customization.items.length > 0 ? (
-        <div className="border-t border-gray-200 px-3 pb-3 dark:border-[#2a3038]">
-          <p className="py-2 text-[11px] font-bold text-gray-500 dark:text-gray-400">{relatedItemsLabel}</p>
+    <article className="min-w-0">
+      <RewardTile
+        name={name}
+        image={customization.image_link}
+        fallback={<Palette className="size-7 text-gray-400" />}
+      >
+        {type && (
+          <span className="rounded-[5px] bg-gray-200 px-2 py-0.5 text-xs text-gray-700 dark:bg-[#2a3038] dark:text-gray-300">
+            {type}
+          </span>
+        )}
+      </RewardTile>
+      {customization.items.length > 0 && (
+        <div className="px-3 pb-3">
+          <p className="py-2 text-[11px] font-bold text-gray-500 dark:text-gray-400">
+            {relatedItemsLabel}
+          </p>
           <div className="grid gap-2">
             {customization.items.map((item) => (
-              <CustomizationItemCard key={item.id} item={item} locale={locale} />
+              <CustomizationItemCard
+                key={item.id}
+                item={item}
+                locale={locale}
+              />
             ))}
           </div>
         </div>
-      ) : null}
+      )}
     </article>
   );
 }

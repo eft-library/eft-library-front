@@ -118,6 +118,7 @@ export interface QuestRewardItem {
 export interface QuestRewardCraftUnlock {
   craft_id: string;
   station_level: number;
+  station?: { id: string; normalized_name: string | null; name_en: string | null; name_ko: string | null; name_ja: string | null; image: string | null } | null;
   reward_item: QuestDetailItem | null;
 }
 

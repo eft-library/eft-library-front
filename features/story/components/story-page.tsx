@@ -24,6 +24,14 @@ interface StoryPageProps {
   labels: ReturnType<typeof getStoryPageCopy>;
 }
 
+// 엔딩 4개는 SVG 가 없어서 tarkov.dev 업적 아이콘 (로드맵 엔딩 노드와 같은 그림)
+const STORY_ENDING_ICONS: Record<string, string> = {
+  survivor: "https://assets.tarkov.dev/achievement-68e8f02ff3a1196d1a05f2cb-icon.webp",
+  savior: "https://assets.tarkov.dev/achievement-68e8f0575eb7e5ce5000ba0a-icon.webp",
+  debtor: "https://assets.tarkov.dev/achievement-68e8f04eb841bc8ac305350a-icon.webp",
+  fallen: "https://assets.tarkov.dev/achievement-68e8f042b8efa2bbeb009d89-icon.webp",
+};
+
 function getStorySectionHtml(
   detail: StoryDetailEntry,
   locale: Locale,
@@ -94,7 +102,7 @@ export function StoryPage({
         </section>
 
         <section aria-label={labels.selectorLabel}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 md:gap-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {selector.map((entry) => {
               const title = String(
                 pickLocalizedField(
@@ -103,27 +111,44 @@ export function StoryPage({
                   "title",
                 ) ?? "",
               );
+              const active = entry.id === storyId;
+              const svg = getStorySVG(entry.id, 30, 30, "#c7e0e9");
+              const iconImage = STORY_ENDING_ICONS[entry.id];
 
               return (
                 <Link
                   key={entry.id}
                   href={`/story/${entry.id}`}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex min-h-44 flex-col items-center justify-center gap-3 rounded-lg border-2 p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 dark:focus:ring-offset-[#111418]",
-                    entry.id === storyId
-                      ? "border-orange-300 bg-white text-orange-600 shadow-orange-200/40 dark:border-gray-300 dark:bg-white/10 dark:text-orange-300"
-                      : "border-gray-300 bg-white text-gray-700 hover:border-orange-300 hover:text-orange-500 dark:border-[#3a434f] dark:bg-[#181c21] dark:text-gray-200 dark:hover:border-orange-500 dark:hover:text-orange-300",
+                    "flex h-14 items-center gap-2.5 rounded-lg border px-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 dark:focus:ring-offset-[#111418]",
+                    active
+                      ? "border-orange-400 bg-orange-50 text-orange-600 dark:border-orange-400/70 dark:bg-orange-500/10 dark:text-orange-300"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:text-orange-500 dark:border-[#2a3038] dark:bg-[#181c21] dark:text-gray-200 dark:hover:border-orange-500/60 dark:hover:text-orange-300",
                   )}
                 >
-                  <div
+                  <span
                     className={cn(
-                      "flex h-28 w-28 items-center justify-center rounded-lg bg-gray-100 text-slate-500 transition group-hover:scale-105 dark:bg-black/25 dark:text-slate-200",
-                      entry.id === storyId && "bg-gray-900 text-white dark:bg-white/10",
+                      "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100 text-slate-500 dark:bg-black/25 dark:text-slate-200",
+                      active && "bg-gray-900 text-white dark:bg-white/10",
                     )}
                   >
-                    {getStorySVG(entry.id, 80, 80, "#c7e0e9")}
-                  </div>
-                  <span className="text-sm font-black">{title}</span>
+                    {svg ??
+                      (iconImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={iconImage}
+                          alt=""
+                          width={35}
+                          height={40}
+                          loading="lazy"
+                          className="h-10 w-auto object-contain"
+                        />
+                      ) : null)}
+                  </span>
+                  <span className="line-clamp-2 text-sm font-bold leading-tight">
+                    {title}
+                  </span>
                 </Link>
               );
             })}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function useTransientNotice() {
+export function useTransientNotice(duration = 2200) {
   const [notice, setNotice] = useState("");
   const timeout = useRef<number | undefined>(undefined);
 
@@ -12,11 +12,14 @@ export function useTransientNotice() {
     setNotice("");
   }, []);
 
-  const showNotice = useCallback((message: string) => {
-    window.clearTimeout(timeout.current);
-    setNotice(message);
-    timeout.current = window.setTimeout(clearNotice, 2200);
-  }, [clearNotice]);
+  const showNotice = useCallback(
+    (message: string) => {
+      window.clearTimeout(timeout.current);
+      setNotice(message);
+      timeout.current = window.setTimeout(clearNotice, duration);
+    },
+    [clearNotice, duration],
+  );
 
   useEffect(() => () => window.clearTimeout(timeout.current), []);
 

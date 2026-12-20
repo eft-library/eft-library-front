@@ -1363,7 +1363,9 @@ function ProgressTrackerPanel({
                   const categoryKey = (["PMC", "Scav", "Boss", "Trader"] as const).find((key) => key.toLowerCase() === category);
                   const label = categoryKey ? text.categories[categoryKey] : goal.label[locale] || goal.label.en;
                   const canAdd = activeTab !== 1 || progress?.allRebirthList.some(({ id }) => goal.items.some((item) => item.id === id));
-                  return <li key={goal.id} className="rounded-lg border border-line bg-surface-elevated p-3">
+                  const done = count >= goal.quantity;
+                  const partial = count > 0 && !done;
+                  return <li key={goal.id} className={`rounded-lg border p-3 transition-colors ${done ? "border-emerald-400 bg-emerald-50 dark:border-emerald-500/60 dark:bg-emerald-500/10" : partial ? "border-orange-400 bg-orange-50 dark:border-orange-500/55 dark:bg-orange-500/[.08]" : "border-line bg-surface-elevated"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold">{label}</h3>
@@ -1371,8 +1373,8 @@ function ProgressTrackerPanel({
                       </div>
                       <div className="flex items-center gap-2 tabular-nums">
                         <button aria-label={`${label} −1`} type="button" disabled={blocked || !count} onClick={() => adjustGoal(goal, -1)} className={`${checklistButton} ${checklistFocus} size-8`}>−</button>
-                        <span className="text-sm font-semibold">{count}/{goal.quantity}</span>
-                        <button aria-label={`${label} +1`} type="button" disabled={blocked || !canAdd || count >= goal.quantity} onClick={() => adjustGoal(goal, 1)} className={`${checklistButton} ${checklistFocus} size-8`}>+</button>
+                        <span className={`inline-flex h-[26px] min-w-12 items-center justify-center rounded-full px-2 text-[13px] font-bold ${done ? "text-emerald-700 dark:text-emerald-300" : partial ? "bg-orange-100 text-orange-700 dark:bg-orange-500/[.18] dark:text-orange-300" : "text-gray-600 dark:text-gray-300"}`}>{count}/{goal.quantity}</span>
+                        {done ? <span role="img" aria-label={{ko:"완료",en:"Done",ja:"完了"}[locale]} className="grid size-8 place-items-center rounded-lg bg-emerald-500 text-white"><Check size={16} strokeWidth={3}/></span> : <button aria-label={`${label} +1`} type="button" disabled={blocked || !canAdd} onClick={() => adjustGoal(goal, 1)} className={`${checklistButton} ${checklistFocus} size-8`}>+</button>}
                       </div>
                     </div>
                     <ul className="mt-3 flex flex-wrap gap-2">

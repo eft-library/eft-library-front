@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -14,6 +15,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/class-name";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
@@ -22,6 +24,13 @@ import type { StoryRoadmapNode } from "@/types/api/story";
 
 type StoryFlowNodeData = Record<string, unknown> & StoryRoadmapNode & {
   locale: Locale;
+  onOpenPopup?: (node: StoryRoadmapNode) => void;
+};
+
+const popupCopy: Record<Locale, { view: string; close: string }> = {
+  ko: { view: "선택 화면 보기", close: "닫기" },
+  en: { view: "View choice screen", close: "Close" },
+  ja: { view: "選択画面を見る", close: "閉じる" },
 };
 
 function getLocalizedNodeText(
@@ -163,6 +172,16 @@ function StoryFlowNode({ data }: NodeProps<Node<StoryFlowNodeData>>) {
             {contents}
           </p>
         ) : null}
+
+        {data.popup_image ? (
+          <button
+            type="button"
+            onClick={() => data.onOpenPopup?.(data)}
+            className="nodrag nopan mt-2 inline-flex items-center rounded-md border border-red-500/70 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 transition hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-red-500 dark:bg-red-950/60 dark:text-red-200 dark:hover:bg-red-900/70"
+          >
+            {popupCopy[data.locale]?.view ?? popupCopy.en.view}
+          </button>
+        ) : null}
       </article>
       <Handle
         type="source"
@@ -191,6 +210,8 @@ export function StoryRoadmapFlow({
   nodes: StoryRoadmapNode[];
   locale: Locale;
 }) {
+  const [popupNode, setPopupNode] = useState<StoryRoadmapNode | null>(null);
+  const copy = popupCopy[locale] ?? popupCopy.en;
   const nodeIds = new Set(nodes.map((node) => node.id));
   const flowNodes: Node<StoryFlowNodeData>[] = nodes
     .filter((node) => node.x_coordinate !== null && node.y_coordinate !== null)
@@ -204,6 +225,7 @@ export function StoryRoadmapFlow({
       data: {
         ...node,
         locale,
+        onOpenPopup: setPopupNode,
       },
       draggable: false,
       width: getNodeWidth(node, locale),
@@ -255,6 +277,35 @@ export function StoryRoadmapFlow({
           zoomable
         />
       </ReactFlow>
+      {popupNode?.popup_image ? (
+        <ModalDialog
+          label={getLocalizedNodeText(popupNode, locale, "title") || popupNode.title_en}
+          onDismiss={() => setPopupNode(null)}
+          dismissOnBackdrop
+          className="max-w-4xl bg-neutral-950 p-3"
+        >
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-slate-100">
+              {getLocalizedNodeText(popupNode, locale, "title") || popupNode.title_en}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setPopupNode(null)}
+              className="rounded-md px-3 py-1.5 text-sm text-slate-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-red-500"
+            >
+              {copy.close}
+            </button>
+          </div>
+          <Image
+            src={popupNode.popup_image}
+            alt={getLocalizedNodeText(popupNode, locale, "title") || popupNode.title_en}
+            width={1396}
+            height={1008}
+            unoptimized
+            className="h-auto w-full rounded-lg"
+          />
+        </ModalDialog>
+      ) : null}
     </div>
   );
 }

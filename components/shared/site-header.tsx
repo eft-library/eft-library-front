@@ -353,7 +353,7 @@ export function SiteHeader({
           <Logo width={172} height={32} />
         </Link>
 
-        <div className="hidden min-w-0 flex-1 items-center gap-5 lg:flex">
+        <div className="hidden min-w-0 flex-1 items-center gap-5 xl:flex">
           <nav className="flex min-w-0 flex-1 items-center justify-center gap-7">
             {visibleMenuGroups.map((group) =>
                (
@@ -365,7 +365,7 @@ export function SiteHeader({
                 >
                   <button
                     type="button"
-                    className="flex h-14 items-center gap-1 text-sm font-semibold text-gray-700 transition hover:text-orange-500 dark:text-gray-100 dark:hover:text-orange-300"
+                    className="flex h-14 items-center gap-1 whitespace-nowrap text-sm font-semibold text-gray-700 transition hover:text-orange-500 dark:text-gray-100 dark:hover:text-orange-300"
                   >
                     {pickLocalizedText(group, locale)}
                     <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -446,7 +446,7 @@ export function SiteHeader({
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="ml-auto flex items-center gap-2 xl:hidden">
           {showSignIn && <HeaderSignIn label={loginLabel} />}
           <ThemeToggle label={themeToggleLabel} />
           <button
@@ -461,7 +461,7 @@ export function SiteHeader({
       </div>
 
       {isMobileOpen ? (
-        <div className="border-t border-gray-200 bg-white px-4 py-4 shadow-lg dark:border-[#3a4048] dark:bg-[#1c2026] lg:hidden">
+        <div className="border-t border-gray-200 bg-white px-4 py-4 shadow-lg dark:border-[#3a4048] dark:bg-[#1c2026] xl:hidden">
           <div className="mx-auto grid max-w-7xl gap-4">
             <div className="flex items-center justify-end">
               <LocaleSwitcher label={localeLabel} locale={locale} />

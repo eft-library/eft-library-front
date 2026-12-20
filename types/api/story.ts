@@ -74,6 +74,7 @@ export interface StoryRoadmapNode {
   desc_ja: string | null;
   value_text: string | null;
   image: string | null;
+  popup_image?: string | null;
   x_coordinate: number | null;
   y_coordinate: number | null;
   edge: StoryRoadmapEdge[] | null;
