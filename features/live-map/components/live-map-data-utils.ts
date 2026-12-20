@@ -155,6 +155,8 @@ export function groupStaticEntries(entries: StaticEntry[]): StaticCategoryGroup[
       entries: groupEntries.sort((left, right) =>
         localizedName(left.point as unknown as Record<string, unknown>, "en").localeCompare(
           localizedName(right.point as unknown as Record<string, unknown>, "en"),
+          undefined,
+          { numeric: true },
         ),
       ),
     }))
