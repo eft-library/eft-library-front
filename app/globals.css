@@ -1245,6 +1245,36 @@ html.live-map-document-dragging * {
     @apply font-semibold text-orange-500 underline-offset-2 hover:text-orange-400 hover:underline dark:text-orange-300;
   }
 
+  .story-guide-content :where([id]) {
+    scroll-margin-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .story-guide-content :where([id]):target {
+      outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+      outline-offset: 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .story-guide-content :where([id]):target {
+      animation: story-guide-target-highlight 2.5s ease-out;
+    }
+  }
+
+  @keyframes story-guide-target-highlight {
+    0%, 20% {
+      background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+      outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
+      outline-offset: 4px;
+    }
+    100% {
+      background-color: transparent;
+      outline: 2px solid transparent;
+      outline-offset: 4px;
+    }
+  }
+
   .rich-html-content :where(strong, b) {
     @apply font-black text-gray-950 dark:text-white;
   }

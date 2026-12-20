@@ -50,10 +50,12 @@ function StoryRichSection({
   title,
   html,
   emptyLabel,
+  anchorNavigation = false,
 }: {
   title: string;
   html: string;
   emptyLabel: string;
+  anchorNavigation?: boolean;
 }) {
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700/50 dark:bg-gray-800/30">
@@ -64,6 +66,7 @@ function StoryRichSection({
           imageAltFallback={title}
           className={cn(
             "mt-5",
+            anchorNavigation && "story-guide-content",
             "[&_td]:text-center [&_td]:align-middle [&_th]:text-center [&_th]:align-middle",
           )}
         />
@@ -191,6 +194,7 @@ export function StoryPage({
               title={labels.guideLabel}
               html={guideHtml}
               emptyLabel={labels.noSectionLabel}
+              anchorNavigation
             />
           </>
         )}
