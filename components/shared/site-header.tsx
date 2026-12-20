@@ -320,10 +320,25 @@ export function SiteHeader({
       return;
     }
 
+    const desktopViewport = window.matchMedia("(min-width: 80rem)");
+    const closeOnDesktop = () => {
+      if (desktopViewport.matches) {
+        setIsMobileOpen(false);
+      }
+    };
+
+    if (desktopViewport.matches) {
+      closeOnDesktop();
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    desktopViewport.addEventListener("change", closeOnDesktop);
 
     return () => {
-      document.body.style.overflow = "";
+      desktopViewport.removeEventListener("change", closeOnDesktop);
+      document.body.style.overflow = previousOverflow;
     };
   }, [isMobileOpen]);
 
@@ -349,7 +364,7 @@ export function SiteHeader({
   return (
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur dark:border-[#3a4048] dark:bg-[#292d35]/95">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 max-[359px]:gap-1 max-[359px]:px-2 sm:gap-5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center [&_svg]:h-auto [&_svg]:w-28 max-[359px]:[&_svg]:w-24 min-[480px]:[&_svg]:w-[172px]">
+        <Link href="/" onClick={() => setIsMobileOpen(false)} className="flex shrink-0 items-center [&_svg]:h-auto [&_svg]:w-28 max-[359px]:[&_svg]:w-24 min-[480px]:[&_svg]:w-[172px]">
           <Logo width={172} height={32} />
         </Link>
 
@@ -452,6 +467,9 @@ export function SiteHeader({
           <button
             type="button"
             onClick={() => setIsMobileOpen((value) => !value)}
+            aria-expanded={isMobileOpen}
+            aria-controls="site-mobile-navigation"
+            aria-label={{ ko: "메뉴", en: "Menu", ja: "メニュー" }[locale]}
             className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-gray-100 text-gray-700 transition hover:text-orange-500 dark:bg-transparent dark:text-gray-100 dark:hover:text-orange-300"
           >
             {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -461,7 +479,7 @@ export function SiteHeader({
       </div>
 
       {isMobileOpen ? (
-        <div className="border-t border-gray-200 bg-white px-4 py-4 shadow-lg dark:border-[#3a4048] dark:bg-[#1c2026] xl:hidden">
+        <div id="site-mobile-navigation" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-gray-200 bg-white px-4 py-4 shadow-lg dark:border-[#3a4048] dark:bg-[#1c2026] xl:hidden">
           <div className="mx-auto grid max-w-7xl gap-4">
             <div className="flex items-center justify-end">
               <LocaleSwitcher label={localeLabel} locale={locale} />
