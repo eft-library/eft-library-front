@@ -32,6 +32,7 @@ import {
   Lock,
   LocateFixed,
   MapPinned,
+  MonitorUp,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -79,6 +80,7 @@ import type {
   LiveMapPopupImage,
 } from "./live-map-canvas";
 import { useLiveMapPanel } from "./live-map-panel-state";
+import { useScreenWakeLock } from "./use-screen-wake-lock";
 import { useLiveMapParty } from "../party/use-live-map-party";
 import { LiveMapPartyPanel } from "../party/live-map-party-panel";
 import { LiveMapChatPanel } from "../chat/live-map-chat-panel";
@@ -523,6 +525,8 @@ export function LiveMapClientPage({
   const setAutoMapNavigationEvent = useWsStore((state) => state.setAutoMapNavigationEvent);
   const [areStaticLabelsVisible, setAreStaticLabelsVisible] = useState(true);
   const [isEyeComfortMode, setIsEyeComfortMode] = useState(false);
+  const [keepScreenAwake, setKeepScreenAwake] = useState(false);
+  const screenWakeLockStatus = useScreenWakeLock(keepScreenAwake);
   const [isMarkerSimplified, setIsMarkerSimplified] = useState(false);
   const [floorSeparationIntensity, setFloorSeparationIntensity] = useState<
     "low" | "medium" | "high"
@@ -573,6 +577,7 @@ export function LiveMapClientPage({
       setIsAutoPanLocked(preferences.isAutoPanLocked);
       setAutoDetectMap(preferences.autoDetectMap);
       setIsEyeComfortMode(preferences.isEyeComfortMode);
+      setKeepScreenAwake(preferences.keepScreenAwake);
       setIsMarkerSimplified(preferences.isMarkerSimplified);
       setFloorSeparationIntensity(preferences.floorSeparationIntensity);
       setIsRightPanelOpen(preferences.isRightPanelOpen);
@@ -599,6 +604,7 @@ export function LiveMapClientPage({
       areStaticLabelsVisible,
       isAutoPanLocked,
       isEyeComfortMode,
+      keepScreenAwake,
       isMarkerSimplified,
       openQuestDetailsOnMarkerClick: openMarkerDetailsOnMarkerClick,
       isRightPanelOpen,
@@ -614,6 +620,7 @@ export function LiveMapClientPage({
     isAutoPanLocked,
     isBtrVisible,
     isEyeComfortMode,
+    keepScreenAwake,
     isMarkerSimplified,
     isRightPanelOpen,
     mapRotations,
@@ -3479,8 +3486,19 @@ export function LiveMapClientPage({
                 <div
                   role="menu"
                   aria-label={copy.viewSettings}
-                  className="absolute right-0 top-11 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/95"
+                  className="absolute right-0 top-11 max-h-[calc(100dvh-9rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/95"
                 >
+                  <ViewSettingButton
+                    checked={keepScreenAwake}
+                    icon={MonitorUp}
+                    label={copy.keepScreenAwake}
+                    onClick={() => setKeepScreenAwake((value) => !value)}
+                  />
+                  {keepScreenAwake && (
+                    <p role="status" className="px-3 pb-2 text-xs text-gray-600 dark:text-gray-300">
+                      {copy.wakeLockStatus[screenWakeLockStatus]}
+                    </p>
+                  )}
                   <ViewSettingButton
                     checked={isEyeComfortMode}
                     icon={Leaf}

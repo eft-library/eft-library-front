@@ -7,6 +7,7 @@ export interface LiveMapPreferences {
   isAutoPanLocked: boolean;
   autoDetectMap: boolean;
   isEyeComfortMode: boolean;
+  keepScreenAwake: boolean;
   isMarkerSimplified: boolean;
   openQuestDetailsOnMarkerClick: boolean;
   isRightPanelOpen: boolean;
@@ -50,6 +51,7 @@ export function readLiveMapPreferences(): LiveMapPreferences | null {
         typeof preferences.isEyeComfortMode === "boolean"
           ? preferences.isEyeComfortMode
           : false,
+      keepScreenAwake: preferences.keepScreenAwake === true,
       isMarkerSimplified:
         typeof preferences.isMarkerSimplified === "boolean"
           ? preferences.isMarkerSimplified
