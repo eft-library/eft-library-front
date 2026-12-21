@@ -1245,6 +1245,38 @@ html.live-map-document-dragging * {
     @apply font-semibold text-orange-500 underline-offset-2 hover:text-orange-400 hover:underline dark:text-orange-300;
   }
 
+  /* 스토리 목표 → 가이드 바로가기: 평소 글자 그대로 + 연한 점선 밑줄, 올리면 주황 */
+  .rich-html-content a.story-goal-link {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: #d1d5db;
+    text-underline-offset: 4px;
+  }
+
+  .rich-html-content a.story-goal-link:hover,
+  .rich-html-content a.story-goal-link:focus-visible {
+    color: #ea580c;
+    text-decoration-color: #fb923c;
+  }
+
+  .dark .rich-html-content a.story-goal-link {
+    text-decoration-color: #4b5563;
+  }
+
+  .dark .rich-html-content a.story-goal-link:hover,
+  .dark .rich-html-content a.story-goal-link:focus-visible {
+    color: #fdba74;
+    text-decoration-color: #fb923c;
+  }
+
+  .rich-html-content a.story-goal-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
   .story-guide-content :where([id]) {
     scroll-margin-top: 5rem;
   }
