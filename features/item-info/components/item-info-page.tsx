@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeftRight,
+  ChevronRight,
   ArrowUpDown,
   Bomb,
   Boxes,
@@ -19,6 +20,7 @@ import {
   HeartPulse,
   Info,
   LayoutGrid,
+  Lock,
   MinusCircle,
   Package,
   RotateCw,
@@ -29,6 +31,7 @@ import {
   ShieldCheck,
   Swords,
   Target,
+  type LucideIcon,
 } from "lucide-react";
 
 import { ItemPriceLink } from "@/features/price/components/item-price-link";
@@ -92,6 +95,10 @@ const itemInfoCopy: Record<
   ko: {
     groups: {
       notes: "메모",
+      specifications: "상세 스펙",
+      allItems: "아이템 목록",
+      sectionNavigation: "관련 정보 탐색",
+      itemUsage: "획득 및 활용",
       basic: "기본 정보",
       info: "정보",
       ammo: "사용 가능 탄약",
@@ -193,6 +200,10 @@ const itemInfoCopy: Record<
   en: {
     groups: {
       notes: "Notes",
+      specifications: "Specifications",
+      allItems: "Items",
+      sectionNavigation: "Explore information",
+      itemUsage: "Sources and uses",
       basic: "Basic Info",
       info: "Info",
       ammo: "Allowed Ammo",
@@ -294,6 +305,10 @@ const itemInfoCopy: Record<
   ja: {
     groups: {
       notes: "メモ",
+      specifications: "詳細スペック",
+      allItems: "アイテム一覧",
+      sectionNavigation: "関連情報",
+      itemUsage: "入手と用途",
       basic: "基本情報",
       info: "情報",
       ammo: "使用可能な弾薬",
@@ -623,56 +638,216 @@ function hasValue(value: DetailValue | React.ReactNode) {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex max-w-full items-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-sm font-semibold text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+    <span className="inline-flex max-w-full items-center rounded-md border border-line bg-surface px-2 py-1 text-xs font-semibold text-foreground [overflow-wrap:anywhere]">
       {children}
     </span>
   );
 }
 
-function DetailCard({
+function ItemOverview({
   item,
   itemName,
-  children,
+  locale,
+  copy,
 }: {
   item: ItemInfoResponse;
   itemName: string;
+  locale: Locale;
+  copy: (typeof itemInfoCopy)[Locale];
+}) {
+  const alternateName = item.name_en?.trim() !== itemName.trim() ? item.name_en : null;
+  const categories = [...new Set([item.parent_category, item.category].filter(Boolean))];
+  const showFootprint =
+    Number.isInteger(item.width) && Number.isInteger(item.height) &&
+    item.width > 0 && item.height > 0 && item.width <= 12 && item.height <= 12;
+
+  return (
+    <header className="min-w-0">
+      <Link
+        href="/item"
+        className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-accent dark:text-gray-300 dark:hover:text-orange-300"
+      >
+        {copy.groups.allItems}
+        <ChevronRight size={14} aria-hidden="true" />
+      </Link>
+      <div className="grid min-w-0 grid-cols-[minmax(0,100px)_minmax(0,1fr)] overflow-hidden rounded-2xl border border-line bg-surface sm:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-1">
+        <div
+          className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden border-r border-line bg-surface-elevated p-2 sm:p-4 lg:min-h-52 lg:border-r-0 lg:border-b lg:p-5"
+          style={{
+            backgroundImage: "linear-gradient(color-mix(in srgb, var(--line) 65%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--line) 65%, transparent) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        >
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-transparent to-accent/10" aria-hidden="true" />
+          <div className="absolute inset-x-2 bottom-2 flex justify-center sm:inset-x-4 lg:top-3 lg:bottom-auto lg:justify-end">
+            {showFootprint && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface/90 p-1.5 text-xs font-semibold tabular-nums">
+                <span aria-hidden="true" className="hidden gap-px sm:grid"
+                  style={{ gridTemplateColumns: `repeat(${item.width}, 5px)` }}>
+                  {Array.from({ length: item.width * item.height }, (_, index) => (
+                    <span key={index} className="size-[5px] rounded-[1px] bg-accent/65" />
+                  ))}
+                </span>
+                {item.width}×{item.height}
+              </span>
+            )}
+          </div>
+          <div className="relative aspect-square w-full max-w-64 lg:mt-7 lg:aspect-[16/9]">
+            <Image
+              src={item.image}
+              alt={itemName}
+              fill
+              sizes="256px"
+              className="object-contain"
+              priority
+            />
+          </div>
+        </div>
+        <div className="min-w-0 space-y-3 p-3 sm:space-y-4 sm:p-5">
+          <div>
+            {categories.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {categories.map((category) => (
+                  <span key={category} className="rounded-md bg-surface-elevated px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    {category}
+                  </span>
+                ))}
+              </div>
+            )}
+            <h1 className="break-words text-lg font-black leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-2xl lg:text-2xl">
+              {itemName}
+            </h1>
+            {alternateName && (
+              <p className="mt-1 break-words text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
+                {alternateName}
+              </p>
+            )}
+          </div>
+          <dl className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-surface-elevated py-2 sm:py-3">
+            <div className="min-w-0 px-2 sm:px-3">
+              <dt className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
+                <LayoutGrid size={14} aria-hidden="true" />{copy.labels.slots}
+              </dt>
+              <dd className="mt-1 text-sm font-bold tabular-nums sm:text-lg">{item.width} × {item.height}</dd>
+            </div>
+            <div className="min-w-0 px-2 sm:px-3">
+              <dt className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
+                <Scale size={14} aria-hidden="true" />{copy.labels.weight}
+              </dt>
+              <dd className="mt-1 break-words text-sm font-bold tabular-nums sm:text-lg">{formatValue(item.weight, "kg")}</dd>
+            </div>
+          </dl>
+          <div className="grid [&_a]:w-full">
+            <ItemPriceLink slug={item.normalized_name} name={item.name_en || itemName} locale={locale} />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+type ItemSection = {
+  id: string;
+  title: string;
+  count?: number;
+};
+
+const sectionIcons: Readonly<Record<string, LucideIcon>> = {
+  specifications: Gauge,
+  "item-notes": Info,
+  "quest-requirements": Target,
+  "trader-barters": ArrowLeftRight,
+  "used-in-trader-barters": ArrowLeftRight,
+  "hideout-crafts": Hammer,
+  "quest-rewards": Package,
+  "quest-offer-unlocks": Lock,
+  "hideout-constructions": Hammer,
+  "quest-craft-unlocks": Settings,
+  "boss-drops": Crosshair,
+  "compatible-weapons": Crosshair,
+  "default-for-weapons": Crosshair,
+};
+
+function ItemSectionNavigation({ sections, label }: { sections: ItemSection[]; label: string }) {
+  if (sections.length === 0) return null;
+
+  return (
+    <nav aria-label={label} className="rounded-2xl border border-line bg-surface p-3">
+      <h2 className="mb-2 px-2 text-xs font-bold text-gray-600 dark:text-gray-300">{label}</h2>
+      <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain lg:grid lg:grid-cols-1 lg:overflow-visible">
+        {sections.map(({ id, title, count }) => {
+          const Icon = sectionIcons[id] ?? Info;
+          return (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="group flex min-w-0 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface-elevated px-2 py-2.5 text-sm font-medium text-foreground transition hover:border-accent hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent dark:hover:text-orange-300 lg:border-transparent lg:bg-transparent lg:px-3 lg:hover:bg-surface-elevated"
+            >
+              <Icon size={15} className="shrink-0 text-gray-500 group-hover:text-accent dark:text-gray-400" aria-hidden="true" />
+              <span className="min-w-0 flex-1 whitespace-nowrap leading-snug lg:whitespace-normal lg:break-words">{title}</span>
+              {count !== undefined && (
+                <span className="shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-xs font-bold tabular-nums text-gray-600 dark:text-gray-300 lg:bg-surface-elevated">{count}</span>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function ItemUsageOverview({ sections, title }: { sections: ItemSection[]; title: string }) {
+  const priorities = [
+    "quest-requirements", "trader-barters", "hideout-constructions", "hideout-crafts",
+    "quest-rewards", "boss-drops", "used-in-trader-barters", "quest-offer-unlocks", "quest-craft-unlocks",
+  ];
+  const preferred = priorities.map(id => sections.find(section => section.id === id && section.count))
+    .filter((section): section is ItemSection => section !== undefined).slice(0, 3);
+  if (!preferred.length) return null;
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <h2 className="mb-3 text-lg font-bold tracking-tight">{title}</h2>
+      <div className={`grid min-w-0 gap-2 ${preferred.length === 3 ? "grid-cols-3" : preferred.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+        {preferred.map(({ id, title, count }) => {
+          const Icon = sectionIcons[id] ?? Info;
+          return (
+            <a key={id} href={`#${id}`}
+              className="group flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface-elevated p-2.5 transition hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 sm:size-10">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium leading-snug text-gray-600 dark:text-gray-300">{title}</span>
+                <span className="mt-1 block text-2xl font-bold tabular-nums leading-none">{count}</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" className="hidden shrink-0 text-gray-400 group-hover:text-accent sm:block" />
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function SpecificationsSection({
+  visible,
+  title,
+  children,
+}: {
+  visible: boolean;
+  title: string;
   children: React.ReactNode;
 }) {
+  if (!visible) return null;
+
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700/70 dark:bg-[#252830]">
-      <div className="grid gap-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="border-b border-slate-200 bg-slate-50/80 p-6 dark:border-slate-700/70 dark:bg-[#1f232b] lg:border-b-0 lg:border-r">
-          <div className="lg:sticky lg:top-24">
-            <div className="mx-auto flex h-56 w-full max-w-64 items-center justify-center rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-              <div className="relative h-full w-full">
-                <Image
-                  src={item.image}
-                  alt={itemName}
-                  fill
-                  sizes="256px"
-                  className="object-contain"
-                  priority
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-3 text-center lg:text-left">
-              <h2 className="text-lg font-black leading-snug text-slate-950 dark:text-white">
-                {itemName}
-              </h2>
-              <div className="flex flex-wrap justify-center gap-1.5 lg:justify-start">
-                {item.parent_category ? <Badge>{item.parent_category}</Badge> : null}
-                {item.category ? <Badge>{item.category}</Badge> : null}
-                <Badge>
-                  {item.width}x{item.height}
-                </Badge>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        <div className="space-y-5 p-4 sm:p-6">{children}</div>
-      </div>
+    <section
+      id="specifications"
+      className="min-w-0 scroll-mt-20 space-y-5 rounded-2xl border border-line bg-surface p-4 target:ring-1 target:ring-accent sm:p-6"
+    >
+      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+      {children}
     </section>
   );
 }
@@ -686,9 +861,9 @@ function DetailGroup({ title, icon, rows = [], children }: DetailGroupProps) {
 
   return (
     <div className="space-y-3">
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2">
         <span className="text-orange-500 dark:text-orange-300">{icon}</span>
-        <h2 className="text-sm font-semibold text-orange-600 dark:text-orange-300 sm:text-base">
+        <h2 className="text-sm font-bold text-foreground sm:text-base">
           {title}
         </h2>
       </div>
@@ -698,10 +873,10 @@ function DetailGroup({ title, icon, rows = [], children }: DetailGroupProps) {
           {visibleRows.map((row) => (
             <div
               key={row.label}
-              className={`rounded-lg bg-slate-100/80 px-3 py-2 transition-colors hover:bg-slate-200/80 dark:bg-slate-800/55 dark:hover:bg-slate-800 ${
+              className={`rounded-lg border border-line bg-surface-elevated px-3 py-2 ${
                 row.wide
                   ? "space-y-2 md:col-span-2"
-                  : "flex items-center justify-between gap-3"
+                  : "flex flex-wrap items-center justify-between gap-2"
               }`}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -714,7 +889,7 @@ function DetailGroup({ title, icon, rows = [], children }: DetailGroupProps) {
                 className={
                   row.wide
                     ? "text-sm leading-6 text-slate-700 dark:text-slate-200"
-                    : "min-w-0 shrink-0 text-right"
+                    : "min-w-0 max-w-full break-words text-right"
                 }
               >
                 {typeof row.value === "string" || typeof row.value === "number" ? (
@@ -759,22 +934,22 @@ function RelatedItemCard({ item, locale }: { item: RelatedItemInfo; locale: Loca
       href={`/item/info/${item.normalized_name}`}
       target="_blank"
       rel="noreferrer"
-      className="group flex w-48 max-w-full flex-col items-center justify-center rounded-lg bg-slate-100/80 p-2.5 text-center transition-colors hover:bg-slate-200/90 dark:bg-slate-800/55 dark:hover:bg-slate-800"
+      className="group flex min-w-0 max-w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2 py-2 text-left transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <div className="relative h-20 w-20">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-surface-elevated">
         <Image
           src={item.image}
           alt={name}
           fill
-          sizes="80px"
+          sizes="48px"
           className="object-contain"
         />
       </div>
-      <div className="mt-2 flex min-h-10 max-w-full items-start gap-1 text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
-        <span className="line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 flex-1 items-center gap-1 text-sm font-semibold leading-snug text-foreground group-hover:text-orange-700 dark:group-hover:text-orange-300">
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
           {name}
         </span>
-        <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-50 transition group-hover:opacity-100" />
+        <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-50 transition group-hover:opacity-100" />
       </div>
     </Link>
   );
@@ -797,11 +972,11 @@ function QuestLink({ quest, locale }: { quest: RelatedQuestInfo; locale: Locale 
       href={`/quest/detail/${quest.normalized_name}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-w-0 items-center gap-1 font-semibold text-orange-600 hover:text-orange-500 dark:text-orange-300 dark:hover:text-orange-200"
+      className="inline-flex max-w-full min-w-0 items-center gap-1 font-semibold text-orange-700 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-accent dark:text-orange-300 dark:hover:text-orange-200"
     >
-      <span className="truncate">{getEntityName(quest, locale)}</span>
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{getEntityName(quest, locale)}</span>
       <QuestAffinityBadge affinityType={quest.affinity_type} compact locale={locale} />
-      <ExternalLink className="h-3.5 w-3.5" />
+      <ExternalLink className="size-3.5 shrink-0" />
     </Link>
   );
 }
@@ -972,10 +1147,12 @@ function ItemLineList({
 }
 
 function RelationSection({
+  id,
   title,
   count,
   children,
 }: {
+  id: string;
   title: string;
   count: number;
   children: React.ReactNode;
@@ -985,17 +1162,14 @@ function RelationSection({
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-700/70 dark:bg-[#252830]">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Info className="h-4 w-4 shrink-0 text-orange-500 dark:text-orange-300" />
-          <h2 className="truncate text-sm font-semibold text-orange-600 dark:text-orange-300 sm:text-base">
-            {title}
-          </h2>
-        </div>
-        <Badge>{formatValue(count)}</Badge>
+    <section id={id} className="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface p-4 sm:p-6 target:ring-1 target:ring-accent">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+        <h2 className="min-w-0 text-lg font-bold tracking-tight">{title}</h2>
+        <span className="shrink-0 rounded-md bg-surface-elevated px-2 py-0.5 text-xs font-bold tabular-nums text-gray-600 dark:text-gray-300">{formatValue(count)}</span>
+        <span aria-hidden="true" className="h-px min-w-0 flex-1 bg-line" />
       </div>
-      <div className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(360px,1fr))]">
+      <div className="grid min-w-0 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))]">
         {children}
       </div>
     </section>
@@ -1004,7 +1178,7 @@ function RelationSection({
 
 function CompactRelationRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-w-0 space-y-3 rounded-lg bg-slate-100/80 px-3 py-3 dark:bg-slate-800/55">
+    <div className="min-w-0 space-y-3 rounded-xl border border-line bg-surface-elevated p-4">
       {children}
     </div>
   );
@@ -1022,7 +1196,7 @@ function RelationGrid({
   }
 
   return (
-    <div className="flex flex-wrap justify-center gap-4 sm:justify-start">
+    <div className="col-span-full grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2">
       {items.map((entry) => (
         <RelatedItemCard key={entry.id} item={entry} locale={locale} />
       ))}
@@ -1221,19 +1395,19 @@ function StatHighlightGrid({ stats }: { stats: HighlightStat[] }) {
   }
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
       {visibleStats.map((stat) => (
         <div
           key={stat.label}
-          className={`rounded-lg border px-3 py-3 shadow-sm ${
+          className={`rounded-xl border px-3 py-3 ${
             highlightToneClass[stat.tone ?? "slate"]
           }`}
         >
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold opacity-75">
+          <div className="mb-2 flex min-w-0 items-center gap-2 text-xs font-bold opacity-85 [&_svg]:size-4 [&_svg]:shrink-0">
             {stat.icon}
             <span>{stat.label}</span>
           </div>
-          <div className="break-words text-xl font-black leading-tight [overflow-wrap:anywhere]">
+          <div className="break-words text-xl font-black leading-tight tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
             {typeof stat.value === "string" || typeof stat.value === "number"
               ? formatValue(stat.value, stat.suffix)
               : stat.value}
@@ -1265,7 +1439,7 @@ function StimEffectPanel({
         return (
           <div
             key={effect.effect_index}
-            className={`rounded-lg border px-3 py-3 shadow-sm ${
+            className={`rounded-xl border px-3 py-3 ${
               isPositive
                 ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-100"
                 : isNegative
@@ -1343,42 +1517,39 @@ export function ItemInfoPage({
   const compatibleWeapons = item.compatible_weapons ?? [];
   const defaultForWeapons = item.default_for_weapons ?? [];
 
+  const hasSpecifications = Boolean(
+    item.weapon_info || item.ammo_info || item.protection_info || item.storage_info ||
+    item.consumable_info || item.throwable_info || item.melee_info || item.penalties || item.usage_info
+  );
+  const relationshipSections = [
+    { id: "quest-requirements", title: copy.groups.questRequirements, count: questRequirements.length },
+    { id: "trader-barters", title: copy.groups.traderBarters, count: traderBarters.length },
+    { id: "used-in-trader-barters", title: copy.groups.usedInTraderBarters, count: usedInTraderBarters.length },
+    { id: "hideout-crafts", title: copy.groups.hideoutCrafts, count: hideoutCrafts.length },
+    { id: "quest-rewards", title: copy.groups.questRewards, count: questItemRewards.length },
+    { id: "quest-offer-unlocks", title: copy.groups.questOfferUnlockRewards, count: questOfferUnlockRewards.length },
+    { id: "hideout-constructions", title: copy.groups.hideoutConstructions, count: hideoutConstructions.length },
+    { id: "quest-craft-unlocks", title: copy.groups.questCraftUnlockRewards, count: questCraftUnlockRewards.length },
+    { id: "boss-drops", title: copy.groups.bossDrops, count: bossDrops.length },
+    { id: "compatible-weapons", title: copy.groups.compatibleWeapons, count: compatibleWeapons.length },
+    { id: "default-for-weapons", title: copy.groups.defaultForWeapons, count: defaultForWeapons.length },
+  ];
+  const sections: ItemSection[] = [
+    ...(hasSpecifications ? [{ id: "specifications", title: copy.groups.specifications }] : []),
+    ...(memoHtml ? [{ id: "item-notes", title: copy.groups.notes }] : []),
+    ...relationshipSections.filter(({ count }) => count > 0),
+  ];
+
   return (
-    <main className="min-h-screen bg-gray-50 text-black dark:bg-[#1e2124] dark:text-white">
-      <div className="container mx-auto max-w-7xl space-y-6 px-4 py-4 sm:space-y-8 sm:py-8">
-        <div className="mb-6 text-center md:mb-8">
-          <div className="mb-4 flex flex-col items-center gap-3">
-            <h1 className="text-3xl font-bold md:text-4xl">{itemName}</h1>
-            <ItemPriceLink slug={item.normalized_name} name={item.name_en || itemName} locale={locale} />
-          </div>
-          <HorizontalAdBanner />
-        </div>
-
-        <DetailCard item={item} itemName={itemName}>
-          <DetailGroup
-            title={copy.groups.basic}
-            icon={<Info className="h-4 w-4" />}
-            rows={[
-              {
-                label: copy.labels.classification,
-                value: (
-                  <div className="flex flex-wrap justify-end gap-1">
-                    {item.parent_category ? <Badge>{item.parent_category}</Badge> : null}
-                    {item.category ? <Badge>{item.category}</Badge> : null}
-                  </div>
-                ),
-                icon: <Package className="h-4 w-4 text-orange-500" />,
-                show: Boolean(item.parent_category || item.category),
-              },
-              {
-                label: copy.labels.weight,
-                value: item.weight,
-                suffix: "kg",
-                icon: <Scale className="h-4 w-4 text-gray-500" />,
-              },
-            ]}
-          />
-
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-5 sm:px-6 sm:py-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:px-8 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)] lg:overflow-y-auto">
+          <ItemOverview item={item} itemName={itemName} locale={locale} copy={copy} />
+          <ItemSectionNavigation sections={sections} label={copy.groups.sectionNavigation} />
+        </aside>
+        <div className="min-w-0 space-y-4 lg:pt-8">
+          {!hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
+        <SpecificationsSection visible={hasSpecifications} title={copy.groups.specifications}>
           {item.weapon_info ? (
             <StatHighlightGrid
               stats={[
@@ -1444,11 +1615,7 @@ export function ItemInfoPage({
                       {copy.groups.ammo}
                     </h3>
                   </div>
-                  <div className="flex flex-wrap justify-center gap-4 sm:justify-start">
-                    {item.weapon_info.allowed_ammo.map((ammo) => (
-                      <RelatedItemCard key={ammo.id} item={ammo} locale={locale} />
-                    ))}
-                  </div>
+                  <RelationGrid items={item.weapon_info.allowed_ammo} locale={locale} />
                 </div>
               ) : null}
             </DetailGroup>
@@ -1843,18 +2010,23 @@ export function ItemInfoPage({
             />
           ) : null}
 
-        </DetailCard>
+        </SpecificationsSection>
+
+          {hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
 
         {memoHtml && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-700/70 dark:bg-[#252830]">
-            <h2 className="mb-4 text-sm font-semibold text-orange-600 dark:text-orange-300 sm:text-base">
+          <section id="item-notes" className="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface p-4 sm:p-6 target:ring-1 target:ring-accent">
+            <h2 className="mb-3 text-lg font-bold tracking-tight">
               {copy.groups.notes}
             </h2>
             <ZoomableRichHtml html={memoHtml} imageAlt={itemName} />
           </section>
         )}
 
+        <HorizontalAdBanner />
+
         <RelationSection
+          id="quest-requirements"
           title={copy.groups.questRequirements}
           count={questRequirements.length}
         >
@@ -1872,7 +2044,7 @@ export function ItemInfoPage({
                 ) : null}
               </div>
               {entry.objective ? (
-                <div className="max-w-2xl rounded-lg border border-slate-200 bg-white/80 p-3 text-sm leading-6 text-slate-700 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-200">
+                <div className="border-t border-line pt-3 text-sm leading-6 text-gray-700 dark:text-gray-200">
                   {entry.objective.description_ko ||
                   entry.objective.description_en ||
                   entry.objective.description_ja ? (
@@ -1899,7 +2071,7 @@ export function ItemInfoPage({
           ))}
         </RelationSection>
 
-        <RelationSection title={copy.groups.traderBarters} count={traderBarters.length}>
+        <RelationSection id="trader-barters" title={copy.groups.traderBarters} count={traderBarters.length}>
           {traderBarters.map((barter) => (
             <BarterRow
               key={barter.barter_id}
@@ -1912,6 +2084,7 @@ export function ItemInfoPage({
         </RelationSection>
 
         <RelationSection
+          id="used-in-trader-barters"
           title={copy.groups.usedInTraderBarters}
           count={usedInTraderBarters.length}
         >
@@ -1926,7 +2099,7 @@ export function ItemInfoPage({
           ))}
         </RelationSection>
 
-        <RelationSection title={copy.groups.hideoutCrafts} count={hideoutCrafts.length}>
+        <RelationSection id="hideout-crafts" title={copy.groups.hideoutCrafts} count={hideoutCrafts.length}>
           {hideoutCrafts.map((craft) => (
             <HideoutCraftRow
               key={craft.craft_id}
@@ -1937,7 +2110,7 @@ export function ItemInfoPage({
           ))}
         </RelationSection>
 
-        <RelationSection title={copy.groups.questRewards} count={questItemRewards.length}>
+        <RelationSection id="quest-rewards" title={copy.groups.questRewards} count={questItemRewards.length}>
           {questItemRewards.map((reward) => (
             <CompactRelationRow
               key={`${reward.quest.id}-${reward.reward_type}-${reward.offer_id ?? reward.quantity ?? "reward"}`}
@@ -1964,6 +2137,7 @@ export function ItemInfoPage({
         </RelationSection>
 
         <RelationSection
+          id="quest-offer-unlocks"
           title={copy.groups.questOfferUnlockRewards}
           count={questOfferUnlockRewards.length}
         >
@@ -1997,6 +2171,7 @@ export function ItemInfoPage({
         </RelationSection>
 
         <RelationSection
+          id="hideout-constructions"
           title={copy.groups.hideoutConstructions}
           count={hideoutConstructions.length}
         >
@@ -2028,6 +2203,7 @@ export function ItemInfoPage({
         </RelationSection>
 
         <RelationSection
+          id="quest-craft-unlocks"
           title={copy.groups.questCraftUnlockRewards}
           count={questCraftUnlockRewards.length}
         >
@@ -2054,7 +2230,7 @@ export function ItemInfoPage({
           ))}
         </RelationSection>
 
-        <RelationSection title={copy.groups.bossDrops} count={bossDrops.length}>
+        <RelationSection id="boss-drops" title={copy.groups.bossDrops} count={bossDrops.length}>
           {bossDrops.map((drop) => (
             <CompactRelationRow key={drop.boss.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2072,13 +2248,14 @@ export function ItemInfoPage({
           ))}
         </RelationSection>
 
-        <RelationSection title={copy.groups.compatibleWeapons} count={compatibleWeapons.length}>
+        <RelationSection id="compatible-weapons" title={copy.groups.compatibleWeapons} count={compatibleWeapons.length}>
           <RelationGrid items={compatibleWeapons} locale={locale} />
         </RelationSection>
 
-        <RelationSection title={copy.groups.defaultForWeapons} count={defaultForWeapons.length}>
+        <RelationSection id="default-for-weapons" title={copy.groups.defaultForWeapons} count={defaultForWeapons.length}>
           <RelationGrid items={defaultForWeapons} locale={locale} />
         </RelationSection>
+        </div>
       </div>
     </main>
   );

@@ -34,7 +34,7 @@ export function ItemPriceLink({ slug, name, locale }: { slug: string; name: stri
   return (
     <Link
       href={`/price?${params}#price-detail`}
-      className="inline-flex min-h-10 items-center gap-2 rounded-md border border-orange-200 bg-white px-3 py-2 text-sm font-semibold text-orange-800 hover:border-orange-500 hover:bg-orange-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:border-orange-400/40 dark:bg-[#252830] dark:text-orange-200 dark:hover:bg-orange-400/15"
+      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-orange-900 dark:bg-orange-300 dark:text-orange-950 dark:hover:bg-orange-200 dark:active:bg-orange-400"
     >
       <ChartNoAxesCombined className="size-4" aria-hidden="true" />
       {priceLinkLabel[locale]}
