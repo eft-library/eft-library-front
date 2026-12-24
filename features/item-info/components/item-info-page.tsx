@@ -796,7 +796,15 @@ function ItemSectionNavigation({ sections, label }: { sections: ItemSection[]; l
   );
 }
 
-function ItemUsageOverview({ sections, title }: { sections: ItemSection[]; title: string }) {
+function ItemUsageOverview({
+  sections,
+  title,
+  showAdBeforeMemo,
+}: {
+  sections: ItemSection[];
+  title: string;
+  showAdBeforeMemo: boolean;
+}) {
   const priorities = [
     "quest-requirements", "trader-barters", "hideout-constructions", "hideout-crafts",
     "quest-rewards", "boss-drops", "used-in-trader-barters", "quest-offer-unlocks", "quest-craft-unlocks",
@@ -806,27 +814,30 @@ function ItemUsageOverview({ sections, title }: { sections: ItemSection[]; title
   if (!preferred.length) return null;
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-      <h2 className="mb-3 text-lg font-bold tracking-tight">{title}</h2>
-      <div className={`grid min-w-0 gap-2 ${preferred.length === 3 ? "grid-cols-3" : preferred.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-        {preferred.map(({ id, title, count }) => {
-          const Icon = sectionIcons[id] ?? Info;
-          return (
-            <a key={id} href={`#${id}`}
-              className="group flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface-elevated p-2.5 transition hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 sm:size-10">
-                <Icon size={19} aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-medium leading-snug text-gray-600 dark:text-gray-300">{title}</span>
-                <span className="mt-1 block text-2xl font-bold tabular-nums leading-none">{count}</span>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" className="hidden shrink-0 text-gray-400 group-hover:text-accent sm:block" />
-            </a>
-          );
-        })}
-      </div>
-    </section>
+    <>
+      <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <h2 className="mb-3 text-lg font-bold tracking-tight">{title}</h2>
+        <div className={`grid min-w-0 gap-2 ${preferred.length === 3 ? "grid-cols-3" : preferred.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {preferred.map(({ id, title, count }) => {
+            const Icon = sectionIcons[id] ?? Info;
+            return (
+              <a key={id} href={`#${id}`}
+                className="group flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface-elevated p-2.5 transition hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 sm:size-10">
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-medium leading-snug text-gray-600 dark:text-gray-300">{title}</span>
+                  <span className="mt-1 block text-2xl font-bold tabular-nums leading-none">{count}</span>
+                </span>
+                <ChevronRight size={16} aria-hidden="true" className="hidden shrink-0 text-gray-400 group-hover:text-accent sm:block" />
+              </a>
+            );
+          })}
+        </div>
+      </section>
+      {showAdBeforeMemo && <HorizontalAdBanner placement="content" className="my-0!" />}
+    </>
   );
 }
 
@@ -1548,7 +1559,7 @@ export function ItemInfoPage({
           <ItemSectionNavigation sections={sections} label={copy.groups.sectionNavigation} />
         </aside>
         <div className="min-w-0 space-y-4 lg:pt-8">
-          {!hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
+          {!hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} showAdBeforeMemo={Boolean(memoHtml)} />}
         <SpecificationsSection visible={hasSpecifications} title={copy.groups.specifications}>
           {item.weapon_info ? (
             <StatHighlightGrid
@@ -2012,7 +2023,7 @@ export function ItemInfoPage({
 
         </SpecificationsSection>
 
-          {hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
+          {hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} showAdBeforeMemo={Boolean(memoHtml)} />}
 
         {memoHtml && (
           <section id="item-notes" className="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface p-4 sm:p-6 target:ring-1 target:ring-accent">
