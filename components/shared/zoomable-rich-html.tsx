@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+
+import { GuideHtml } from "@/components/shared/guide-html";
 import { ZoomableImagePopup } from "@/components/shared/zoomable-image-popup";
 
 interface ImagePopupState {
@@ -14,11 +16,15 @@ export function ZoomableRichHtml({
   html,
   imageAlt,
   className = "",
+  separator,
 }: {
-  html: string;
+  html: string | string[];
   imageAlt: string;
   className?: string;
+  /** html 이 여러 조각일 때 조각 사이에 넣을 것 (중간 광고) */
+  separator?: ReactNode;
 }) {
+  const singleHtml = typeof html === "string" ? html : html.length === 1 ? html[0] : null;
   const [imagePopup, setImagePopup] = useState<ImagePopupState | null>(null);
   const navigateImagePopup = (index: number) => {
     setImagePopup((current) => {
@@ -56,8 +62,10 @@ export function ZoomableRichHtml({
             index: index >= 0 ? index : undefined,
           });
         }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+        dangerouslySetInnerHTML={singleHtml === null ? undefined : { __html: singleHtml }}
+      >
+        {singleHtml === null ? <GuideHtml html={html} separator={separator} /> : undefined}
+      </div>
       <ZoomableImagePopup
         currentIndex={imagePopup?.index}
         image={imagePopup}

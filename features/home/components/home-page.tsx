@@ -140,7 +140,7 @@ export function HomePage({ home, labels, locale }: HomePageProps) {
               ))}
             </div>
 
-            <HorizontalAdBanner />
+            <HorizontalAdBanner className="mb-6!" />
 
             <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700/50 dark:bg-gray-800/30">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

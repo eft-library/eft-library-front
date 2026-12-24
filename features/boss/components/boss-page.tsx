@@ -246,6 +246,8 @@ export function BossPage({ bossId, bossData, locale, labels }: BossPageProps) {
           labels={labels}
         />
 
+        <HorizontalAdBanner placement="content" className="my-0!" />
+
         <BossHealthSection
           boss={bossData.boss}
           followers={bossData.followers}
@@ -263,6 +265,8 @@ export function BossPage({ bossId, bossData, locale, labels }: BossPageProps) {
             />
           </div>
         </section>
+
+        {bossData.followers.length > 0 && <HorizontalAdBanner placement="content" className="my-0!" />}
 
         <BossFollowerSection
           followers={bossData.followers}

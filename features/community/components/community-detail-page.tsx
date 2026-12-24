@@ -53,6 +53,7 @@ import {
 } from "@/features/community/api";
 import { sanitizeCommunityHtml } from "@/features/community/sanitize-html";
 import { CommunityPagination } from "@/features/community/components/community-pagination";
+import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { ZoomableImagePopup } from "@/components/shared/zoomable-image-popup";
 import {
   formatCommunityDate,
@@ -630,6 +631,8 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
               </button>
             ) : null}
           </div>
+
+          <HorizontalAdBanner placement="content" className="mt-2! mb-7!" />
 
           <section className="border-t border-gray-100 p-5 dark:border-gray-700/60">
             <h2 className="flex items-center gap-2 text-lg font-black">

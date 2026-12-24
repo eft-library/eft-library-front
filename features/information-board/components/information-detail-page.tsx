@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronLeft } from "lucide-react";
 
+import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { RichHtmlImageViewer } from "@/components/shared/rich-html-image-viewer";
 import { formatIsoDateTime } from "@/lib/utils/date-time";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
@@ -84,6 +85,8 @@ export function InformationDetailPage({
             className="mx-auto min-h-80 max-w-3xl px-6 py-12 sm:px-8"
           />
         </article>
+
+        <HorizontalAdBanner placement="content" className="my-0!" />
 
         {detail.information_group.length > 0 ? (
           <section className="rounded-lg border border-gray-200 bg-white px-5 py-5 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">

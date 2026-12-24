@@ -20,8 +20,9 @@ import {
   Star,
 } from "lucide-react";
 
-import { HorizontalAdBanner } from "@/components/shared/ad-banner";
+import { HorizontalAdBanner, MAX_HORIZONTAL_ADS_LONG_GUIDE } from "@/components/shared/ad-banner";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
+import { splitGuideHtml } from "@/lib/utils/split-guide-html";
 import { ZoomableRichHtml } from "@/components/shared/zoomable-rich-html";
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 import { cn } from "@/lib/utils/class-name";
@@ -460,7 +461,12 @@ export function QuestDetailPage({
         {guideHtml ? (
           <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
             <SectionTitle>{copy.guide}</SectionTitle>
-            <ZoomableRichHtml html={guideHtml} imageAlt={questName} className="mt-5" />
+            <ZoomableRichHtml
+              html={splitGuideHtml(guideHtml)}
+              separator={<HorizontalAdBanner placement="content" maxPerPage={MAX_HORIZONTAL_ADS_LONG_GUIDE} />}
+              imageAlt={questName}
+              className="mt-5"
+            />
           </section>
         ) : null}
       </div>

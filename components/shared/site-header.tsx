@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
@@ -23,7 +25,6 @@ import {
 
 import { useAuthRecovery } from "@/lib/auth/use-auth-recovery";
 import { useWsStore } from "@/store/ws-store";
-import Logo from "@/assets/navi/logo";
 import { AppInstallButton } from "@/components/shared/app-install-button";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { NotificationMenu } from "@/components/shared/notification-menu";
@@ -34,7 +35,6 @@ import type { HomeAutocompleteItem, HomeMenuGroup } from "@/types/api/home";
 
 interface SiteHeaderProps {
   menuGroups: HomeMenuGroup[];
-  autocompleteItems: HomeAutocompleteItem[];
   localeLabel: string;
   searchPlaceholder: string;
   noSearchResultsLabel: string;
@@ -96,14 +96,24 @@ function getAutocompleteSearchTexts(item: HomeAutocompleteItem) {
   ].map((value) => value.toLocaleLowerCase());
 }
 
+const emptyAutocompleteItems: HomeAutocompleteItem[] = [];
+
+async function fetchAutocompleteItems(): Promise<HomeAutocompleteItem[]> {
+  const response = await fetch("/api/autocomplete");
+
+  if (!response.ok) {
+    throw new Error(`Autocomplete request failed: ${response.status}`);
+  }
+
+  return (await response.json()) as HomeAutocompleteItem[];
+}
+
 function SearchAutocomplete({
-  autocompleteItems,
   locale,
   placeholder,
   noResultsLabel,
   onNavigate,
 }: {
-  autocompleteItems: HomeAutocompleteItem[];
   locale: Locale;
   placeholder: string;
   noResultsLabel: string;
@@ -114,6 +124,13 @@ function SearchAutocomplete({
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [isRequested, setIsRequested] = useState(false);
+  // Shared by the desktop and mobile search boxes, so it loads once per visit.
+  const { data: autocompleteItems = emptyAutocompleteItems, isPending, isError, isFetching, refetch } = useQuery({
+    queryKey: ["header-autocomplete"],
+    queryFn: fetchAutocompleteItems,
+    enabled: isRequested,
+  });
 
   const suggestions = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -213,13 +230,17 @@ function SearchAutocomplete({
         onChange={(event) => {
           setQuery(event.target.value);
           setIsOpen(true);
+          setIsRequested(true);
         }}
-        onFocus={() => setIsOpen(true)}
+        onFocus={() => {
+          setIsOpen(true);
+          setIsRequested(true);
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
             setHighlightedIndex((prev) =>
-              Math.min(prev + 1, suggestions.length - 1),
+              Math.max(0, Math.min(prev + 1, suggestions.length - 1)),
             );
           }
 
@@ -261,7 +282,14 @@ function SearchAutocomplete({
             ))
           ) : (
             <div className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
-              {noResultsLabel}
+              {isPending || isFetching
+                ? { ko: "불러오는 중", en: "Loading", ja: "読み込み中" }[locale]
+                : isError ? (
+                  <button type="button" onClick={() => void refetch()}
+                    className="rounded text-orange-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent dark:text-orange-300">
+                    {{ ko: "검색 목록을 불러오지 못했습니다. 다시 시도", en: "Could not load search. Retry", ja: "検索に失敗しました。再試行" }[locale]}
+                  </button>
+                ) : noResultsLabel}
             </div>
           )}
         </div>
@@ -295,7 +323,6 @@ function ThemeToggle({ label }: { label: string }) {
 
 export function SiteHeader({
   menuGroups,
-  autocompleteItems,
   localeLabel,
   searchPlaceholder,
   noSearchResultsLabel,
@@ -364,8 +391,8 @@ export function SiteHeader({
   return (
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur dark:border-[#3a4048] dark:bg-[#292d35]/95">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 max-[359px]:gap-1 max-[359px]:px-2 sm:gap-5 sm:px-6 lg:px-8">
-        <Link href="/" onClick={() => setIsMobileOpen(false)} className="flex shrink-0 items-center [&_svg]:h-auto [&_svg]:w-28 max-[359px]:[&_svg]:w-24 min-[480px]:[&_svg]:w-[172px]">
-          <Logo width={172} height={32} />
+        <Link href="/" onClick={() => setIsMobileOpen(false)} className="flex shrink-0 items-center [&_img]:h-auto [&_img]:w-28 max-[359px]:[&_img]:w-24 min-[480px]:[&_img]:w-[172px]">
+          <Image src="/site-logo.webp" alt="EFT Library" width={688} height={122} unoptimized priority />
         </Link>
 
         <div className="hidden min-w-0 flex-1 items-center gap-5 xl:flex">
@@ -452,7 +479,6 @@ export function SiteHeader({
             <LocaleSwitcher label={localeLabel} locale={locale} />
             <div className="w-52 xl:w-60">
               <SearchAutocomplete
-                autocompleteItems={autocompleteItems}
                 locale={locale}
                 placeholder={searchPlaceholder}
                 noResultsLabel={noSearchResultsLabel}
@@ -486,7 +512,6 @@ export function SiteHeader({
             </div>
 
             <SearchAutocomplete
-              autocompleteItems={autocompleteItems}
               locale={locale}
               placeholder={searchPlaceholder}
               noResultsLabel={noSearchResultsLabel}

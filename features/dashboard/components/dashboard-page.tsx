@@ -571,7 +571,7 @@ export function DashboardPage({
         <Endpoints data={dashboard.endpoint} />
         <Services data={dashboard.health_check} />
       </div>
-      <HorizontalAdBanner />
+      <HorizontalAdBanner className="mt-8!" />
     </main>
   );
 }

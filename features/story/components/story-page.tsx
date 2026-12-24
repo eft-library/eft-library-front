@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { HorizontalAdBanner } from "@/components/shared/ad-banner";
+import { StoryGuideToc } from "@/features/story/components/story-guide-toc";
+import { getGuideHeadings, splitGuideHtml } from "@/lib/utils/split-guide-html";
+import { HorizontalAdBanner, MAX_HORIZONTAL_ADS_LONG_GUIDE } from "@/components/shared/ad-banner";
 import { RichHtmlImageViewer } from "@/components/shared/rich-html-image-viewer";
 import { getStorySVG } from "@/assets/story/storySvg";
 import type { Locale } from "@/i18n/config";
@@ -61,15 +63,19 @@ function StoryRichSection({
     <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700/50 dark:bg-gray-800/30">
       <h2 className="text-lg font-semibold">{title}</h2>
       {html ? (
-        <RichHtmlImageViewer
-          html={html}
-          imageAltFallback={title}
-          className={cn(
-            "mt-5",
-            anchorNavigation && "story-guide-content",
-            "[&_td]:text-center [&_td]:align-middle [&_th]:text-center [&_th]:align-middle",
-          )}
-        />
+        <StoryGuideToc headings={anchorNavigation ? getGuideHeadings(html) : []} label={title}>
+          <RichHtmlImageViewer
+            html={anchorNavigation ? splitGuideHtml(html) : html}
+            separator={<HorizontalAdBanner placement="content" maxPerPage={MAX_HORIZONTAL_ADS_LONG_GUIDE} />}
+            imageAltFallback={title}
+            className={cn(
+              "mt-5",
+              anchorNavigation && "story-guide-content",
+              "[&_:is(p,li)]:wrap-anywhere",
+              "[&_td]:text-center [&_td]:align-middle [&_th]:text-center [&_th]:align-middle",
+            )}
+          />
+        </StoryGuideToc>
       ) : (
         <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
       )}
@@ -101,7 +107,7 @@ export function StoryPage({
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
         <section className="pt-4 text-center">
           <h1 className="text-4xl font-black sm:text-5xl">{labels.pageTitle}</h1>
-          <HorizontalAdBanner />
+          <HorizontalAdBanner className="mt-8!" />
         </section>
 
         <section aria-label={labels.selectorLabel}>
@@ -190,6 +196,7 @@ export function StoryPage({
               html={objectivesHtml}
               emptyLabel={labels.noSectionLabel}
             />
+            <HorizontalAdBanner placement="content" className="my-0!" />
             <StoryRichSection
               title={labels.guideLabel}
               html={guideHtml}

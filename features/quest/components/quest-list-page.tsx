@@ -2,12 +2,13 @@
 
 import { SearchMatch } from "@/components/shared/search-match";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
-import { useDeferredValue, useMemo } from "react";
+import { Fragment, useDeferredValue, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { MapPin, Search, Skull } from "lucide-react";
 
+import { isListAdPosition } from "@/lib/utils/list-ad-position";
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { QuestAffinityBadge } from "@/components/shared/quest-affinity-badge";
 import { getObjectiveLiveMapHref, objectiveLocationStyle } from "@/lib/quest/live-map-link";
@@ -323,7 +324,7 @@ export function QuestListPage({
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
         <section className="flex flex-col items-center gap-3 pt-4 text-center">
           <h1 className="text-3xl font-black sm:text-4xl">{copy.title}</h1>
-          <HorizontalAdBanner />
+          <HorizontalAdBanner className="mt-3!" />
         </section>
 
         <section aria-label={copy.traderLabel}>
@@ -395,7 +396,7 @@ export function QuestListPage({
           </div>
 
           {filteredQuests.length > 0 ? (
-            filteredQuests.map((entry) => {
+            filteredQuests.map((entry, index) => {
               const quest = getQuestFromEntry(entry);
               const questName = getLocalizedValue(
                 quest as unknown as Record<string, unknown>,
@@ -419,9 +420,12 @@ export function QuestListPage({
               );
 
               return (
+                <Fragment key={quest.id}>
+                {!activeQuery && isListAdPosition(index, filteredQuests.length, 15) && (
+                  <HorizontalAdBanner placement="content" className="my-8!" />
+                )}
                 <div
-                  key={quest.id}
-                  className="group relative grid gap-3 border-b border-gray-100 px-5 py-4 transition last:border-b-0 hover:bg-orange-50/40 dark:border-[#2a3038] dark:hover:bg-[#20242b] md:grid-cols-[minmax(180px,0.7fr)_minmax(300px,1.45fr)_minmax(300px,1.45fr)_80px] md:items-center md:gap-5"
+                  className="group relative grid gap-2 border-b border-gray-100 px-4 py-3 md:gap-3 md:px-5 md:py-4 transition last:border-b-0 hover:bg-orange-50/40 dark:border-[#2a3038] dark:hover:bg-[#20242b] md:grid-cols-[minmax(180px,0.7fr)_minmax(300px,1.45fr)_minmax(300px,1.45fr)_80px] md:items-center md:gap-5"
                 >
                   <Link href={`/quest/detail/${quest.normalized_name}`} target="_blank" rel="noopener noreferrer"
                     aria-label={questName} className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-orange-500" />
@@ -434,7 +438,7 @@ export function QuestListPage({
                         <SearchMatch text={alternateName} query={activeQuery} />
                       </p>
                     ) : null}
-                    <div className="mt-1.5 space-y-2">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:mt-1.5 md:block md:space-y-2">
                       <p className="truncate text-xs text-gray-500 dark:text-gray-400">
                         {copy.minLevel}: {quest.min_player_level ?? "-"}
                       </p>
@@ -482,9 +486,9 @@ export function QuestListPage({
                     <span className="font-semibold text-gray-800 dark:text-gray-200 md:hidden">
                       {copy.reward}:{" "}
                     </span>
-                    <ul className="space-y-1">
+                    <ul className="max-md:inline md:space-y-1">
                       {rewardRows.map((reward, index) => (
-                        <li key={`${quest.id}-reward-${index}`} className="break-words">
+                        <li key={`${quest.id}-reward-${index}`} className="break-words max-md:inline max-md:not-last:after:content-['_·_']">
                           {reward}
                         </li>
                       ))}
@@ -496,12 +500,13 @@ export function QuestListPage({
                         {copy.kappa}
                       </span>
                     ) : (
-                      <span className="text-sm text-gray-400 dark:text-gray-600">
+                      <span className="text-sm text-gray-400 dark:text-gray-600 max-md:hidden">
                         -
                       </span>
                     )}
                   </div>
                 </div>
+                </Fragment>
               );
             })
           ) : (

@@ -11,7 +11,13 @@ type AdBannerProps = {
   className?: string;
   style?: CSSProperties;
   lazy?: boolean;
+  /** 한 페이지(main)에서 이 개수를 넘는 가로 광고는 그리지도 요청하지도 않음 */
+  maxPerPage?: number;
 };
+
+const MAX_HORIZONTAL_ADS = 3;
+/** 아주 긴 가이드 안의 광고만 예외로 4번째까지 */
+export const MAX_HORIZONTAL_ADS_LONG_GUIDE = 4;
 
 declare global {
   interface Window {
@@ -28,10 +34,12 @@ export function AdBanner({
   className = "",
   style,
   lazy = false,
+  maxPerPage,
 }: AdBannerProps) {
   const container = useRef<HTMLDivElement>(null);
   const requested = useRef(false);
   const [hasWidth, setHasWidth] = useState(false);
+  const [isWithinLimit, setIsWithinLimit] = useState(!maxPerPage);
   const [isNearViewport, setIsNearViewport] = useState(!lazy);
   const clientId = process.env.NEXT_PUBLIC_ADSENSE;
 
@@ -47,7 +55,23 @@ export function AdBanner({
 
   useEffect(() => {
     const element = container.current;
-    if (!element || hasWidth) return;
+    if (!element || !maxPerPage) return;
+
+    const page = element.closest("main") ?? document;
+    const updateLimit = () => {
+      const order = Array.from(page.querySelectorAll("[data-horizontal-ad]")).indexOf(element);
+      setIsWithinLimit(order >= 0 && order < maxPerPage);
+    };
+
+    updateLimit();
+    const observer = new MutationObserver(updateLimit);
+    observer.observe(page, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [maxPerPage]);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element || hasWidth || !isWithinLimit) return;
     if (element.clientWidth > 0) {
       setHasWidth(true);
       return;
@@ -60,7 +84,7 @@ export function AdBanner({
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasWidth]);
+  }, [hasWidth, isWithinLimit]);
 
   useEffect(() => {
     const element = container.current;
@@ -76,7 +100,7 @@ export function AdBanner({
   }, [isNearViewport]);
 
   useEffect(() => {
-    if (!hasWidth || !isNearViewport || !clientId || !dataAdSlot || requested.current) {
+    if (!isWithinLimit || !hasWidth || !isNearViewport || !clientId || !dataAdSlot || requested.current) {
       return;
     }
 
@@ -87,7 +111,7 @@ export function AdBanner({
     } catch (error) {
       console.error("Google AdSense script load error:", error);
     }
-  }, [clientId, dataAdSlot, hasWidth, isNearViewport]);
+  }, [clientId, dataAdSlot, hasWidth, isNearViewport, isWithinLimit]);
 
   if (!clientId || !dataAdSlot) {
     return null;
@@ -103,10 +127,12 @@ export function AdBanner({
   return (
     <div
       ref={container}
+      data-horizontal-ad={maxPerPage ? "" : undefined}
+      hidden={!isWithinLimit}
       className={`mx-auto my-4 min-w-0 w-full px-2 text-center has-[>ins[data-ad-status=unfilled]]:hidden ${className}`}
-      style={{ maxWidth }}
+      style={{ maxWidth, minHeight: maxPerPage ? style?.height : undefined }}
     >
-      {hasWidth && isNearViewport && <ins
+      {hasWidth && isNearViewport && (isWithinLimit || requested.current) && <ins
         className="adsbygoogle"
         style={mergedStyle}
         data-ad-client={clientId}
@@ -122,10 +148,12 @@ export function HorizontalAdBanner({
   className,
   placement = "top",
   height = 90,
+  maxPerPage = MAX_HORIZONTAL_ADS,
 }: {
   className?: string;
   placement?: "top" | "content";
   height?: CSSProperties["height"];
+  maxPerPage?: number;
 }) {
   const inContent = placement === "content";
   const placementSlot = inContent
@@ -147,6 +175,7 @@ export function HorizontalAdBanner({
       className={`relative overflow-hidden px-0! ${inContent ? "my-8" : "my-0"} ${className ?? ""}`}
       style={{ height }}
       lazy={inContent}
+      maxPerPage={maxPerPage}
     />
   );
 }

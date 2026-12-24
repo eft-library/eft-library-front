@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils/class-name";
+import { GuideHtml } from "@/components/shared/guide-html";
 import { ZoomableImagePopup } from "@/components/shared/zoomable-image-popup";
 
 interface ImagePopupState {
@@ -13,16 +14,20 @@ interface ImagePopupState {
 }
 
 interface RichHtmlImageViewerProps {
-  html: string;
+  html: string | string[];
   imageAltFallback: string;
   className?: string;
+  /** html 이 여러 조각일 때 조각 사이에 넣을 것 (중간 광고) */
+  separator?: ReactNode;
 }
 
 export function RichHtmlImageViewer({
   html,
   imageAltFallback,
   className,
+  separator,
 }: RichHtmlImageViewerProps) {
+  const singleHtml = typeof html === "string" ? html : html.length === 1 ? html[0] : null;
   const [imagePopup, setImagePopup] = useState<ImagePopupState | null>(null);
   const navigateImagePopup = (index: number) => {
     setImagePopup((current) => {
@@ -60,8 +65,10 @@ export function RichHtmlImageViewer({
             index: index >= 0 ? index : undefined,
           });
         }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+        dangerouslySetInnerHTML={singleHtml === null ? undefined : { __html: singleHtml }}
+      >
+        {singleHtml === null ? <GuideHtml html={html} separator={separator} /> : undefined}
+      </div>
 
       <ZoomableImagePopup
         currentIndex={imagePopup?.index}

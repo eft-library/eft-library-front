@@ -157,7 +157,7 @@ export function MapOfTarkovPage({
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <section className="text-center">
           <h1 className="text-3xl font-black sm:text-4xl">{copy.title}</h1>
-          <HorizontalAdBanner />
+          <HorizontalAdBanner className="mt-6!" />
         </section>
 
         <MapSelector
@@ -187,6 +187,7 @@ export function MapOfTarkovPage({
         </section>
 
         <BossSection bosses={contentMapData.boss_info} copy={copy} locale={locale} />
+        {contentMapData.extraction_info.length > 0 && <HorizontalAdBanner placement="content" className="my-2!" />}
         <PointSection
           title={copy.extractionInfo}
           items={contentMapData.extraction_info}
@@ -194,6 +195,7 @@ export function MapOfTarkovPage({
           locale={locale}
           onOpenImage={setImagePopup}
         />
+        {contentMapData.transit_info.length > 0 && <HorizontalAdBanner placement="content" className="my-2!" />}
         <PointSection
           title={copy.transitInfo}
           items={contentMapData.transit_info}

@@ -5,9 +5,10 @@ import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
 import Link from "next/link";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
-import { useDeferredValue, useMemo } from "react";
+import { Fragment, useDeferredValue, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
+import { isListAdPosition } from "@/lib/utils/list-ad-position";
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { cn } from "@/lib/utils/class-name";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
@@ -81,6 +82,9 @@ function getAmmoEfficiencyTone(value: number | null) {
   return "border-red-200 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300";
 }
 
+const LIST_STEP = 60;
+const moreLabel = { ko: "더 보기", en: "Show more", ja: "もっと見る" } as const;
+
 function getPreviewFrameSize(width: number, height: number) {
   const safeWidth = Math.max(1, width);
   const safeHeight = Math.max(1, height);
@@ -119,6 +123,8 @@ export function ItemListPage({
 }: ItemListPageProps) {
   const [query, setQuery] = useListSearchQuery();
   const deferredQuery = useDeferredValue(query);
+  const [visibleCount, setVisibleCount] = useState(LIST_STEP);
+  const showAll = Boolean(deferredQuery.trim());
 
   const filteredItems = useMemo(() => {
     const keyword = deferredQuery.trim().toLowerCase();
@@ -209,8 +215,9 @@ export function ItemListPage({
         </section>
 
         {filteredItems.length > 0 ? (
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredItems.map((item) => {
+          <>
+          <section className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+            {filteredItems.map((item, index) => {
               const localizedName =
                 String(
                   pickLocalizedField(
@@ -226,15 +233,19 @@ export function ItemListPage({
               const previewSize = getPreviewFrameSize(item.width, item.height);
 
               return (
+                <Fragment key={item.id}>
+                {!showAll && index < visibleCount && isListAdPosition(index, filteredItems.length, 36) && (
+                  <HorizontalAdBanner placement="content" className="col-span-full my-6! sm:my-4!" />
+                )}
                 <Link
-                  key={item.id}
                   href={`/item/info/${item.normalized_name}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex h-full gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 dark:border-[#2a3038] dark:bg-[#181c21] dark:hover:border-orange-500 dark:focus:ring-offset-[#111418] sm:gap-5"
+                  className={cn(!showAll && index >= visibleCount && "hidden!", "group flex h-full items-center gap-3 rounded-lg border border-gray-200 bg-white p-2.5 sm:items-stretch sm:p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 dark:border-[#2a3038] dark:bg-[#181c21] dark:hover:border-orange-500 dark:focus:ring-offset-[#111418] sm:gap-5")}
                 >
                   <div
                     className={cn(
+                      "max-sm:size-14!",
                       "relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-[#2a3038] dark:bg-[#20242b]",
                     )}
                     style={{
@@ -260,14 +271,14 @@ export function ItemListPage({
                         <SearchMatch text={item.name_en} query={deferredQuery} />
                       </p>
                     ) : null}
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="mt-3 hidden flex-wrap items-center gap-2 sm:flex">
                       <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
                         {itemType}
                       </span>
                     </div>
                     {itemType === "ammo" && item.ammo_info?.efficiency ? (
-                      <div className="mt-4">
-                        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                      <div className="mt-1.5 sm:mt-4">
+                        <div className="mb-1.5 text-[11px] max-sm:hidden font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                           Armor Class
                         </div>
                         <div className="grid grid-cols-6 gap-1">
@@ -293,9 +304,18 @@ export function ItemListPage({
                     ) : null}
                   </div>
                 </Link>
+                </Fragment>
               );
             })}
           </section>
+          {!showAll && visibleCount < filteredItems.length && (
+            <button type="button" onClick={() => setVisibleCount((count) => count + LIST_STEP)}
+              className="mx-auto flex h-11 w-full max-w-md items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-800 hover:border-orange-400 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-accent dark:border-[#39414d] dark:bg-[#181c21] dark:text-gray-100">
+              {moreLabel[labels.locale]}
+              <span className="font-semibold tabular-nums text-gray-500 dark:text-gray-400">{visibleCount.toLocaleString(labels.locale)} / {filteredItems.length.toLocaleString(labels.locale)}</span>
+            </button>
+          )}
+          </>
         ) : (
           <section className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-12 text-center shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
             <p className="text-sm text-gray-500 dark:text-gray-400">

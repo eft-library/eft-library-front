@@ -774,7 +774,7 @@ function ItemSectionNavigation({ sections, label }: { sections: ItemSection[]; l
   return (
     <nav aria-label={label} className="rounded-2xl border border-line bg-surface p-3">
       <h2 className="mb-2 px-2 text-xs font-bold text-gray-600 dark:text-gray-300">{label}</h2>
-      <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain lg:grid lg:grid-cols-1 lg:overflow-visible">
+      <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:grid lg:grid-cols-1 lg:overflow-visible">
         {sections.map(({ id, title, count }) => {
           const Icon = sectionIcons[id] ?? Info;
           return (
@@ -799,11 +799,9 @@ function ItemSectionNavigation({ sections, label }: { sections: ItemSection[]; l
 function ItemUsageOverview({
   sections,
   title,
-  showAdBeforeMemo,
 }: {
   sections: ItemSection[];
   title: string;
-  showAdBeforeMemo: boolean;
 }) {
   const priorities = [
     "quest-requirements", "trader-barters", "hideout-constructions", "hideout-crafts",
@@ -814,30 +812,27 @@ function ItemUsageOverview({
   if (!preferred.length) return null;
 
   return (
-    <>
-      <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold tracking-tight">{title}</h2>
-        <div className={`grid min-w-0 gap-2 ${preferred.length === 3 ? "grid-cols-3" : preferred.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {preferred.map(({ id, title, count }) => {
-            const Icon = sectionIcons[id] ?? Info;
-            return (
-              <a key={id} href={`#${id}`}
-                className="group flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface-elevated p-2.5 transition hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 sm:size-10">
-                  <Icon size={19} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium leading-snug text-gray-600 dark:text-gray-300">{title}</span>
-                  <span className="mt-1 block text-2xl font-bold tabular-nums leading-none">{count}</span>
-                </span>
-                <ChevronRight size={16} aria-hidden="true" className="hidden shrink-0 text-gray-400 group-hover:text-accent sm:block" />
-              </a>
-            );
-          })}
-        </div>
-      </section>
-      {showAdBeforeMemo && <HorizontalAdBanner placement="content" className="my-0!" />}
-    </>
+    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <h2 className="mb-3 text-lg font-bold tracking-tight">{title}</h2>
+      <div className={`grid min-w-0 gap-2 ${preferred.length === 3 ? "grid-cols-3" : preferred.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+        {preferred.map(({ id, title, count }) => {
+          const Icon = sectionIcons[id] ?? Info;
+          return (
+            <a key={id} href={`#${id}`}
+              className="group flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface-elevated p-2.5 transition hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300 sm:size-10">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium leading-snug text-gray-600 dark:text-gray-300">{title}</span>
+                <span className="mt-1 block text-2xl font-bold tabular-nums leading-none">{count}</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" className="hidden shrink-0 text-gray-400 group-hover:text-accent sm:block" />
+            </a>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -1545,6 +1540,10 @@ export function ItemInfoPage({
     { id: "compatible-weapons", title: copy.groups.compatibleWeapons, count: compatibleWeapons.length },
     { id: "default-for-weapons", title: copy.groups.defaultForWeapons, count: defaultForWeapons.length },
   ];
+  // 앞쪽 목록(퀘스트·교환)이 길고 뒤에 볼 것이 더 있을 때만 두 번째 광고
+  const showSecondAd =
+    questRequirements.length + traderBarters.length + usedInTraderBarters.length >= 6 &&
+    relationshipSections.slice(3).some(({ count }) => count > 0);
   const sections: ItemSection[] = [
     ...(hasSpecifications ? [{ id: "specifications", title: copy.groups.specifications }] : []),
     ...(memoHtml ? [{ id: "item-notes", title: copy.groups.notes }] : []),
@@ -1554,12 +1553,12 @@ export function ItemInfoPage({
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-5 sm:px-6 sm:py-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:px-8 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="min-w-0 space-y-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)] lg:overflow-y-auto">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
           <ItemOverview item={item} itemName={itemName} locale={locale} copy={copy} />
           <ItemSectionNavigation sections={sections} label={copy.groups.sectionNavigation} />
         </aside>
         <div className="min-w-0 space-y-4 lg:pt-8">
-          {!hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} showAdBeforeMemo={Boolean(memoHtml)} />}
+          {!hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
         <SpecificationsSection visible={hasSpecifications} title={copy.groups.specifications}>
           {item.weapon_info ? (
             <StatHighlightGrid
@@ -2023,7 +2022,9 @@ export function ItemInfoPage({
 
         </SpecificationsSection>
 
-          {hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} showAdBeforeMemo={Boolean(memoHtml)} />}
+          {hasSpecifications && <ItemUsageOverview sections={sections} title={copy.groups.itemUsage} />}
+
+        <HorizontalAdBanner placement="content" className="mt-8! mb-8!" />
 
         {memoHtml && (
           <section id="item-notes" className="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface p-4 sm:p-6 target:ring-1 target:ring-accent">
@@ -2033,8 +2034,6 @@ export function ItemInfoPage({
             <ZoomableRichHtml html={memoHtml} imageAlt={itemName} />
           </section>
         )}
-
-        <HorizontalAdBanner />
 
         <RelationSection
           id="quest-requirements"
@@ -2109,6 +2108,8 @@ export function ItemInfoPage({
             />
           ))}
         </RelationSection>
+
+        {showSecondAd && <HorizontalAdBanner placement="content" className="mt-8! mb-8!" />}
 
         <RelationSection id="hideout-crafts" title={copy.groups.hideoutCrafts} count={hideoutCrafts.length}>
           {hideoutCrafts.map((craft) => (

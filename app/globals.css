@@ -728,6 +728,7 @@ html.live-map-document-dragging * {
   margin: 0;
   color: #374151;
   font-weight: 500;
+  white-space: pre-line;
 }
 
 .dark .live-map-popup-description {
@@ -736,6 +737,7 @@ html.live-map-document-dragging * {
 
 .live-map-popup-location {
   margin: 0;
+  white-space: pre-line;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
   background: #f9fafb;
@@ -1278,7 +1280,7 @@ html.live-map-document-dragging * {
   }
 
   .story-guide-content :where([id]) {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 7.5rem;
   }
 
   @media (prefers-reduced-motion: reduce) {

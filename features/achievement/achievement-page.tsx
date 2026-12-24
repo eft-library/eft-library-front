@@ -19,7 +19,7 @@ type Filters = { topic: "all" | Topic; rarity: "all" | (typeof rarities)[number]
 const defaults: Filters = { topic: "all", rarity: "all", sort: "topic", q: "", rewards: false, incomplete: false };
 const cardBase = "rounded-xl border border-line bg-surface p-4 sm:p-5";
 // 광고 아래 여백: 부모 space-y-5 가 주는 아래 여백(20px)을 my-0! 이 지워서 광고가 고르기 바·제목에 붙었음 → 아래만 20px 되살림 (안 채워진 광고는 hidden 이라 빈 자리 없음)
-const adClass = "my-0! mb-5!";
+const adClass = "my-7!";
 // 희귀도 색 점 (일반·희귀·전설·시즌) — 숫자 칸·희귀도 고르기·카드 태그 공통
 const rarityDot = ["bg-gray-500 dark:bg-gray-400", "bg-blue-600 dark:bg-blue-400", "bg-amber-700 dark:bg-amber-400", "bg-emerald-700 dark:bg-emerald-400"];
 const rarityText = ["text-gray-600 dark:text-gray-300", "text-blue-700 dark:text-blue-300", "text-amber-800 dark:text-amber-300", "text-emerald-800 dark:text-emerald-300"];
@@ -287,6 +287,7 @@ function AchievementList({ achievements, locale }: { achievements: Achievement[]
       )}
       {filters.sort === "topic" ? groups.map(({ topic, items }, index) => <section key={topic} className="space-y-3">
         {index === 1 && <HorizontalAdBanner className={adClass} placement="content" />}
+        {index === 4 && <HorizontalAdBanner className={adClass} placement="content" />}
         {/* 묶음 제목: 이름 + 개수 배지 + 오른쪽으로 이어지는 선 (설명 줄은 뺌) */}
         <h2 className="flex items-center gap-2.5 pt-1 text-xl font-extrabold tracking-tight">
           {t.categories[topics.indexOf(topic)]}

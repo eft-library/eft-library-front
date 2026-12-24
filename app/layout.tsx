@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { ScrollTopButton } from "@/components/shared/scroll-top-button";
 import { AdSideRails } from "@/components/shared/ad-side-rails";
 import { SiteFooter } from "@/components/shared/site-footer";
 import { SiteFooterGuard } from "@/components/shared/site-footer-guard";
@@ -113,7 +114,6 @@ async function ResolvedLayout({ children }: { children: React.ReactNode }) {
       >
         <SiteHeader
           menuGroups={navigation.nav_list}
-          autocompleteItems={navigation.autocomplete_items}
           localeLabel={copy.navigation.languageLabel}
           searchPlaceholder={copy.navigation.searchPlaceholder}
           noSearchResultsLabel={copy.navigation.noSearchResults}
@@ -130,6 +130,7 @@ async function ResolvedLayout({ children }: { children: React.ReactNode }) {
         {/* <ChatData /> */}
         <div className="flex-1">{children}</div>
         <SiteFooterGuard />
+        <ScrollTopButton locale={locale} />
       </AppStoreProvider>
     </div>
   );
