@@ -127,35 +127,7 @@ nvm use 24
 pnpm install --frozen-lockfile
 ```
 
-루트의 `.env.local`에 환경에 맞는 값을 설정합니다. 아래 값은 로컬 개발 예시입니다.
-
-```dotenv
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_SITE_URL=http://localhost:4000
-NEXTAUTH_URL=http://localhost:4000
-NEXTAUTH_SECRET=replace-with-a-random-secret
-NEXT_PUBLIC_GOOGLE_ID=your-google-client-id
-NEXT_PUBLIC_GOOGLE_SECRET=your-google-client-secret
-```
-
-Google OAuth에는 `http://localhost:4000/api/auth/callback/google`을 승인된 리디렉션 URI로 등록합니다. 실제 인증 정보는 커밋하지 않습니다.  
-현재 코드에서 Google 비밀키 변수 이름은 `NEXT_PUBLIC_GOOGLE_SECRET`이며 서버 인증 코드에서 사용합니다. 비밀 값이므로 클라이언트 코드에서 참조하지 않습니다.
-
-| 설정                                                                                                        | 용도                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`                                                                                       | FastAPI 기본 주소. 미설정 시 `http://localhost:8000`                                                                |
-| `NEXT_PUBLIC_LOCAL_URL`                                                                                     | 설정하면 `NEXT_PUBLIC_API_URL`보다 우선하는 API 주소. 운영에 로컬 값이 남지 않도록 확인                             |
-| `NEXT_PUBLIC_SITE_URL`                                                                                      | 사이트 대표 주소. 미설정 시 `https://eftlibrary.com`                                                                |
-| `NEXTAUTH_URL`, `NEXTAUTH_SECRET`                                                                           | 인증 콜백 기준 주소와 세션 서명 비밀키                                                                              |
-| `NEXT_PUBLIC_GOOGLE_ID`, `NEXT_PUBLIC_GOOGLE_SECRET`                                                        | 현재 코드에서 사용하는 Google OAuth 설정                                                                            |
-| `NEXT_PUBLIC_REDIS_HOST`                                                                                    | 개인 위치·알림용 백엔드 호스트. 프로토콜·경로 없이 지정하며 코드가 `wss://{host}/ws`로 연결. Redis 서버 주소가 아님 |
-| `NAVER_SITE_VERIFICATION`                                                                                   | 네이버 소유 확인 메타 태그. 서버에서 사용하며 `NEXT_PUBLIC_` 접두사가 필요 없음                                     |
-| `NEXT_PUBLIC_GOOGLE_ANALYTICS`                                                                              | Google Analytics ID. 선택 설정                                                                                      |
-| `NEXT_PUBLIC_ADSENSE`                                                                                       | AdSense 클라이언트 ID. 선택 설정                                                                                    |
-| `NEXT_PUBLIC_ADSENSE_VERTICAL_SLOT`, `NEXT_PUBLIC_ADSENSE_HORIZONTAL_SLOT`, `NEXT_PUBLIC_ADSENSE_SIDE_SLOT` | 광고 영역별 슬롯. 선택 설정                                                                                         |
-| `NEXT_PUBLIC_CHAT_API_URL`                                                                                  | 별도 `/api/chat/stream` 프록시 대상. 라이브 맵 모집 채팅과는 별개                                                   |
-
-`NEXT_PUBLIC_` 변수는 브라우저 번들에 반영될 수 있으므로 공개 가능한 설정에만 사용해야 합니다. 변경 시에는 빌드 시점에 반영되는 값인지 확인하고 재빌드합니다.
+개발 및 배포 환경의 연결과 인증 설정은 별도로 관리합니다.
 
 ```bash
 pnpm dev
@@ -170,12 +142,12 @@ pnpm exec tsc --noEmit
 pnpm lint
 node --experimental-transform-types --test tests/*.test.mjs
 pnpm build
-PORT=4000 pnpm start
+pnpm start
 ```
 
-`pnpm start`는 `PORT`를 명시해서 실행합니다. 지도·채팅·데스크톱 연동 검증 도구는 `script/check-*.cjs`에 있으며, 브라우저 도구는 실행 중인 웹과 Playwright 등 개별 스크립트의 준비 조건을 확인해야 합니다. Playwright는 현재 프로젝트 의존성에 포함되어 있지 않습니다.
+운영 서버는 배포 환경의 포트 설정으로 실행합니다. 지도·채팅·데스크톱 연동 검증 도구는 `script/check-*.cjs`에 있으며, 브라우저 도구는 실행 중인 웹과 Playwright 등 개별 스크립트의 준비 조건을 확인해야 합니다. Playwright는 현재 프로젝트 의존성에 포함되어 있지 않습니다.
 
-[restart.sh](restart.sh)는 기존 운영 경로 `/home/frontend_a/eft-library-front`와 기본 포트 `4002`를 사용합니다(`APP_DIR`로 경로 변경 가능). 기존 `.next`를 임시 보관하고 이전 `cache`를 재사용합니다. 빌드가 성공하며 `BUILD_ID`가 생성된 경우에만 `public/version.txt` 갱신·백그라운드 실행을 수행합니다. 빌드 실패 시 이전 `.next`를 복원하고 같은 실패 코드로 종료하며 서버를 자동 시작하지 않습니다. `restart`는 빌드 전에 실행 중인 서버를 중지하므로 실패 시 서비스가 자동 복구되는 무중단 배포 방식은 아닙니다. 실행 계정의 Node.js·pnpm 경로와 JSON 배치 경로를 먼저 확인합니다.
+[restart.sh](restart.sh)는 기존 빌드를 임시 보관하고 캐시를 재사용합니다. 빌드 성공 시 버전 파일을 갱신하고 서버를 실행합니다. 실패 시 이전 빌드를 복원하지만 서버는 자동 시작하지 않습니다. 실행 계정의 Node.js·pnpm 환경을 확인합니다.
 
 
 운영 HTTPS에서는 API와 소켓도 HTTPS·WSS로 연결하고, 프록시의 WebSocket Upgrade 전달을 확인합니다. 배포 후에는 공개 페이지와 `/llms.txt`, Google 로그인, 위치·파티·채팅 재접속을 확인합니다. 개인정보와 인증 토큰은 로그나 검증 결과에 남기지 않습니다.
