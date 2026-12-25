@@ -462,10 +462,12 @@ function Services({
   );
 }
 export function DashboardPage({
+  accessToken,
   initialDashboard,
   initialStartDate,
   initialEndDate,
 }: {
+  accessToken: string;
   initialDashboard: DashboardAnalysisResponse;
   initialStartDate: string;
   initialEndDate: string;
@@ -495,11 +497,16 @@ export function DashboardPage({
       return;
     }
 
+    if (Temporal.PlainDate.from(startDate).until(Temporal.PlainDate.from(endDate)).days >= 31) {
+      setNotice("조회 기간은 최대 31일까지 설정할 수 있습니다.");
+      return;
+    }
+
     setIsLoading(true);
     setNotice("");
 
     try {
-      const nextDashboard = await getDashboardAnalysis({ startDate, endDate });
+      const nextDashboard = await getDashboardAnalysis({ startDate, endDate, accessToken });
       setReport({ dashboard: nextDashboard, startDate, endDate });
     } catch {
       setNotice("대시보드 데이터를 불러오지 못했습니다.");

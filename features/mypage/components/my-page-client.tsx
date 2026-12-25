@@ -137,8 +137,8 @@ function getPostHref(post: Pick<MyPagePostEntry, "id" | "slug">) {
   return `/community/detail/${post.id}-${post.slug}`;
 }
 
-function getDisplayName(email: string, nickname?: string | null) {
-  return nickname || email;
+function getDisplayName(nickname?: string | null) {
+  return nickname || "익명";
 }
 
 function getPayloadText(payload: Record<string, unknown>, key: string) {
@@ -703,7 +703,7 @@ function WithdrawDialog({
     try {
       await authenticatedApiRequest<boolean>(apiEndpoints.userDelete, {
         accessToken,
-        method: "GET",
+        method: "POST",
       });
       setIsComplete(true);
     } catch (caughtError) {
@@ -1052,11 +1052,11 @@ export function MyPageClient({ section }: { section: MyPageSection }) {
                 >
                   {pagedData.blocks.map((entry) => (
                     <article
-                      key={`${entry.blocked_email}-${entry.create_time}`}
+                      key={`${entry.blocked_id}-${entry.create_time}`}
                       className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-[#1f222a]"
                     >
                       <h3 className="text-base font-black">
-                        {getDisplayName(entry.blocked_email, entry.nickname)}
+                        {getDisplayName(entry.nickname)}
                       </h3>
                       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                         {entry.reason ?? "사유 없음"} · {formatIsoDateTime(entry.create_time)}
@@ -1076,11 +1076,11 @@ export function MyPageClient({ section }: { section: MyPageSection }) {
                 >
                   {pagedData.follow.map((entry) => (
                     <article
-                      key={`${entry.following_email}-${entry.create_time}`}
+                      key={`${entry.follower_id}-${entry.create_time}`}
                       className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-[#1f222a]"
                     >
                       <h3 className="text-base font-black">
-                        {getDisplayName(entry.following_email, entry.nickname)}
+                        {getDisplayName(entry.nickname)}
                       </h3>
                       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                         작성 글 {formatCount(entry.post_count)} ·{" "}

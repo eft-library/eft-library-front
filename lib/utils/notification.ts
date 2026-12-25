@@ -104,10 +104,6 @@ export function normalizeNotificationMessage(
     typeof source.id === "string"
       ? source.id
       : `${notiType}-${getNotificationPayloadText(payload, "url") || Date.now()}`;
-  const userEmail =
-    typeof source.user_email === "string"
-      ? source.user_email
-      : getNotificationPayloadText(payload, "user_email");
   const createTime =
     typeof source.create_time === "string"
       ? source.create_time
@@ -115,7 +111,6 @@ export function normalizeNotificationMessage(
 
   return {
     id,
-    user_email: userEmail,
     noti_type: notiType,
     payload,
     is_read: typeof source.is_read === "boolean" ? source.is_read : false,

@@ -1,12 +1,13 @@
 export interface UserBlockSummary {
-  blocker_email: string;
-  blocked_email: string;
+  blocker_id: string | null;
+  blocked_id: string | null;
   reason: string | null;
   create_time: string;
 }
 
 export interface UserInfoResponse {
   email: string;
+  user_id: string;
   is_admin: boolean;
   attendance_count: number;
   nickname: string | null;
@@ -30,7 +31,7 @@ export interface MyPagePostEntry {
   id: string;
   slug: string;
   nickname: string | null;
-  user_email: string;
+  user_id: string | null;
   category: string;
   title: string;
   contents: string;
@@ -47,7 +48,7 @@ export interface MyPagePostEntry {
 export interface MyPageCommentDetail {
   id: string;
   contents: string;
-  user_email: string;
+  user_id: string | null;
   nickname: string | null;
   create_time: string;
   update_time: string | null;
@@ -60,16 +61,16 @@ export interface MyPageCommentEntry extends MyPagePostEntry {
 export type MyPageBookmarkEntry = MyPagePostEntry;
 
 export interface MyPageBlockEntry {
-  blocker_email: string;
-  blocked_email: string;
+  blocker_id: string | null;
+  blocked_id: string | null;
   nickname: string | null;
   reason: string | null;
   create_time: string;
 }
 
 export interface MyPageFollowEntry {
-  following_email: string;
-  follower_email: string;
+  following_id: string | null;
+  follower_id: string | null;
   nickname: string | null;
   create_time: string;
   post_count: number;
@@ -77,7 +78,6 @@ export interface MyPageFollowEntry {
 
 export interface MyPageNotificationEntry {
   id: string;
-  user_email: string;
   noti_type: string;
   payload: Record<string, unknown> | string | null;
   is_read: boolean;

@@ -15,7 +15,8 @@ export function sanitizeCommunityHtml(html: string) {
     },
     allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "mark", "s", "iframe"],
     allowedAttributes: {
-      "*": ["style", "class"],
+      // No class: site styles could turn a post into a full-screen cover.
+      "*": ["style"],
       a: ["href", "target", "rel"],
       img: ["src", "alt", "title", "width", "height", "loading"],
       iframe: ["src", "title", "width", "height", "frameborder", "allow", "allowfullscreen"],

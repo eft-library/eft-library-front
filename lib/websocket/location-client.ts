@@ -97,9 +97,8 @@ export class LocationRealtimeClient {
     if (this.disposed || generation !== this.generation) return;
     this.authenticating = false;
     if (!token) { this.authAttempts = 2; this.options.onStatus("auth-required"); return; }
-    const url = new URL(`wss://${this.options.host}/ws`);
-    url.searchParams.set("token", token);
-    const socket = new WebSocket(url);
+    // The token goes in the first message: addresses are kept in access logs.
+    const socket = new WebSocket(`wss://${this.options.host}/ws`);
     this.socket = socket;
     this.connectTimeout = setTimeout(() => {
       if (generation !== this.generation) return;
@@ -108,6 +107,7 @@ export class LocationRealtimeClient {
     socket.onopen = () => {
       if (generation !== this.generation || this.disposed) return;
       clearTimeout(this.connectTimeout);
+      socket.send(JSON.stringify({ type: "auth", token }));
       // Open only means transport connected, not that Redis subscription is ready.
       this.heartbeat = setInterval(() => {
         if (socket.readyState === WebSocket.OPEN) socket.send("ping");

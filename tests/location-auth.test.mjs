@@ -9,7 +9,9 @@ test('socket auth rejection refreshes once then stops; outages retry without for
     static OPEN = 1;
     static CONNECTING = 0;
     readyState = 0;
-    constructor() { sockets.push(this); }
+    sent = [];
+    constructor(url) { this.url = String(url); sockets.push(this); }
+    send(message) { this.sent.push(message); }
     close() {}
   }
   const original = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');
@@ -21,6 +23,9 @@ test('socket auth rejection refreshes once then stops; outages retry without for
   const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
   client.start();
   await flush();
+  assert.equal(sockets[0].url, 'wss://test.example/ws');
+  sockets[0].onopen();
+  assert.deepEqual(JSON.parse(sockets[0].sent[0]), { type: 'auth', token: 'token' });
   sockets[0].onclose({ code: 4401 });
   t.mock.timers.tick(40000);
   await flush();

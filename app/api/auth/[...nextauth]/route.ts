@@ -3,7 +3,7 @@ import Google from "next-auth/providers/google";
 
 import { verifyUserSession } from "@/lib/auth/session-recovery";
 import { loadUserInfo } from "@/lib/auth/user-info";
-import { refreshGoogleAccessToken } from "@/lib/auth/token-refresh";
+import { getGoogleCredentials, refreshGoogleAccessToken } from "@/lib/auth/token-refresh";
 
 import { apiEndpoints } from "@/lib/config/api-endpoints";
 import { getApiBaseUrl } from "@/lib/config/app-env";
@@ -11,8 +11,7 @@ import { getApiBaseUrl } from "@/lib/config/app-env";
 const handler = NextAuth({
   providers: [
     Google({
-      clientId: process.env.NEXT_PUBLIC_GOOGLE_ID || "",
-      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_SECRET || "",
+      ...getGoogleCredentials(),
       authorization: {
         params: {
           prompt: "consent",
@@ -100,7 +99,8 @@ const handler = NextAuth({
         token.accessTokenExpires &&
         Date.now() + 60_000 < token.accessTokenExpires
       ) {
-        const force = trigger === "update" && Boolean(session && (session.userInfo || session.refreshUserInfo === true));
+        const force = Boolean(token.userInfo && !token.userInfo.user_id) ||
+          (trigger === "update" && Boolean(session && (session.userInfo || session.refreshUserInfo === true)));
         return verifyUserSession(token, (accessToken) => loadUserInfo(accessToken, force), refreshGoogleAccessToken, Date.now(), false, force);
       }
 
@@ -117,8 +117,15 @@ const handler = NextAuth({
       nextSession.accessToken = accessToken;
       nextSession.accessTokenExpires = token.accessTokenExpires;
       nextSession.error = token.error;
-      nextSession.refreshToken = token.refreshToken ?? "";
-      nextSession.userInfo = token.userInfo ?? null;
+      nextSession.userInfo = token.userInfo ? {
+        ...token.userInfo,
+        user_blocks: token.userInfo.user_blocks?.map((block) => ({
+          blocked_id: block.blocked_id ?? null,
+          blocker_id: block.blocker_id ?? null,
+          reason: block.reason,
+          create_time: block.create_time,
+        })),
+      } : null;
 
       return nextSession;
     },

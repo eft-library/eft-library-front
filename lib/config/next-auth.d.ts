@@ -6,12 +6,12 @@ declare module "next-auth" {
     accessToken: string;
     accessTokenExpires?: number;
     error?: "ReauthenticationRequired" | "AccessTokenRefreshUnavailable" | "UserInfoUnavailable" | "UserNotRegistered";
-    refreshToken: string;
     userInfo: {
       email?: string;
       attendance_count?: number;
       nickname?: string;
       is_admin?: boolean;
+      user_id?: string;
       last_update_nickname?: string;
       end_time?: string;
       start_time?: string;
@@ -19,8 +19,8 @@ declare module "next-auth" {
       user_blocks?: Array<{
         reason: string;
         create_time: string;
-        blocked_email: string;
-        blocker_email: string;
+        blocked_id: string | null;
+        blocker_id: string | null;
       }>;
     } | null;
   }
@@ -41,6 +41,7 @@ declare module "next-auth/jwt" {
       attendance_count?: number;
       nickname?: string;
       is_admin?: boolean;
+      user_id?: string;
       last_update_nickname?: string;
       end_time?: string;
       start_time?: string;
@@ -48,8 +49,8 @@ declare module "next-auth/jwt" {
       user_blocks?: Array<{
         reason: string;
         create_time: string;
-        blocked_email: string;
-        blocker_email: string;
+        blocked_id: string | null;
+        blocker_id: string | null;
       }>;
     } | null;
   }

@@ -1,7 +1,21 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+const securityHeaders = [
+  // Browsers keep using HTTPS for this host. No includeSubDomains: other hosts are not checked here.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Other sites cannot show our pages in a frame.
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   async rewrites() {
     return {
       // Airflow creates new snapshot paths after `next start`. Read these at

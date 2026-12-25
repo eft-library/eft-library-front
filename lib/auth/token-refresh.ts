@@ -2,6 +2,14 @@ import type { JWT } from "next-auth/jwt";
 
 const refreshing = new Map<string, Promise<JWT>>();
 
+/** Server-only Google OAuth settings. */
+export function getGoogleCredentials() {
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID || "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+  };
+}
+
 /** No provider response or token values are written to logs. */
 export async function refreshGoogleAccessToken(token: JWT, fetcher: typeof fetch = fetch, now = Date.now()): Promise<JWT> {
   if (!token.refreshToken) return { ...token, error: "ReauthenticationRequired" };
@@ -9,14 +17,15 @@ export async function refreshGoogleAccessToken(token: JWT, fetcher: typeof fetch
   const existing = refreshing.get(key);
   if (existing) return existing;
   const attempt = (async (): Promise<JWT> => {
+    const { clientId, clientSecret } = getGoogleCredentials();
     const unavailable = (): JWT => ({ ...token, error: "AccessTokenRefreshUnavailable", refreshRetryAt: now + 30_000 });
     try {
       const response = await fetcher("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-          client_id: process.env.NEXT_PUBLIC_GOOGLE_ID ?? "",
-          client_secret: process.env.NEXT_PUBLIC_GOOGLE_SECRET ?? "",
+          client_id: clientId,
+          client_secret: clientSecret,
           grant_type: "refresh_token",
           refresh_token: token.refreshToken!,
         }),

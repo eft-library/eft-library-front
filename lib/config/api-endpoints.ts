@@ -50,8 +50,6 @@ export const apiEndpoints = {
   commentDeleteByUser: "/api/comment/v3/delete-comment-by-user",
   commentDeleteByAdmin: "/api/comment/v3/delete-comment-by-admin",
   commentReport: "/api/comment/v3/report-comment",
-  chatSearch: "/api/chat/search",
-  chatStream: "/api/chat/stream",
   kordBreachModifiers: "/api/kord-breach/v3/modifiers",
   kordBreachPresets: "/api/kord-breach/v3/presets",
   kordBreachSavePreset: "/api/kord-breach/v3/save-preset",

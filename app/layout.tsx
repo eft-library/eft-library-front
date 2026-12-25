@@ -14,7 +14,6 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { WebSocketProvider } from "@/components/providers/websocket-provider";
 import { DeploymentNotice } from "@/features/deployment-notice/components/deployment-notice";
-// import { ChatData } from "@/features/chat/components/chat-data";
 import { getHomeMenu } from "@/features/home/api";
 import { defaultLocale } from "@/i18n/config";
 import { getUserLocale } from "@/i18n/locale";
@@ -23,6 +22,9 @@ import { getUICopy } from "@/lib/constants/ui-copy";
 
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
+
+const googleAnalyticsId =
+  process.env.GOOGLE_ANALYTICS_ID || process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
 
 export const metadata: Metadata = {
   title: {
@@ -81,9 +83,7 @@ export default async function RootLayout({
             crossOrigin="anonymous"
           />
         ) : null}
-        {process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS ? (
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS} />
-        ) : null}
+        {googleAnalyticsId ? <GoogleAnalytics gaId={googleAnalyticsId} /> : null}
         <ThemeProvider>
           <AuthProvider>
             <WebSocketProvider>
@@ -127,7 +127,6 @@ async function ResolvedLayout({ children }: { children: React.ReactNode }) {
         <SessionHealthNotice locale={locale} />
         <DeploymentNotice locale={locale} />
         <AdSideRails />
-        {/* <ChatData /> */}
         <div className="flex-1">{children}</div>
         <SiteFooterGuard />
         <ScrollTopButton locale={locale} />

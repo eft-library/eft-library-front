@@ -1,13 +1,14 @@
-import { apiGet } from "@/lib/api/api-client";
+import { authenticatedApiRequest } from "@/lib/api/auth-client";
 import { apiEndpoints } from "@/lib/config/api-endpoints";
 import type { DashboardAnalysisResponse } from "@/types/api/dashboard";
 
 export interface DashboardAnalysisParams {
   startDate?: string;
   endDate?: string;
+  accessToken: string;
 }
 
-export function getDashboardAnalysis(params: DashboardAnalysisParams = {}) {
+export function getDashboardAnalysis(params: DashboardAnalysisParams) {
   const searchParams = new URLSearchParams();
 
   if (params.startDate) {
@@ -23,7 +24,7 @@ export function getDashboardAnalysis(params: DashboardAnalysisParams = {}) {
     ? `${apiEndpoints.dashboardAnalysis}?${query}`
     : apiEndpoints.dashboardAnalysis;
 
-  return apiGet<DashboardAnalysisResponse>(endpoint, {
-    revalidate: 60 * 5,
+  return authenticatedApiRequest<DashboardAnalysisResponse>(endpoint, {
+    accessToken: params.accessToken,
   });
 }

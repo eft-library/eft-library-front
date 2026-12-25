@@ -64,17 +64,19 @@ export function getCommunitySidePosts(accessToken?: string) {
   });
 }
 
-export function getCommunityDetail(id: string, pageCategory: string, userEmail = "") {
+export function getCommunityDetail(id: string, pageCategory: string, accessToken?: string) {
   return requestCommunity<CommunityDetailResponse>(apiEndpoints.communityDetail, {
+    accessToken,
     method: "POST",
-    body: JSON.stringify({ url: id, user_email: userEmail, page_category: pageCategory, compact: true }),
+    body: JSON.stringify({ url: id, page_category: pageCategory, compact: true }),
   });
 }
 
-export function getCommunityDetailMetaData(id: string, userEmail = "") {
+export function getCommunityDetailMetaData(id: string, accessToken?: string) {
   return requestCommunity<CommunityMetaData>(apiEndpoints.communityDetailMetaData, {
+    accessToken,
     method: "POST",
-    body: JSON.stringify({ url: id, user_email: userEmail, page_category: "" }),
+    body: JSON.stringify({ url: id, page_category: "" }),
   });
 }
 
@@ -96,14 +98,19 @@ export function createCommunityPost(
   });
 }
 
-export async function uploadCommunityImage(file: File) {
+export async function uploadCommunityImage(file: File, accessToken: string) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${getApiBaseUrl()}${apiEndpoints.communityUploadImage}`, {
-    method: "POST",
-    body: formData,
-  });
+  const response = await fetchWithAuthRecovery(
+    `${getApiBaseUrl()}${apiEndpoints.communityUploadImage}`,
+    accessToken,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: formData,
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Community image upload failed: ${response.status}`);
@@ -153,7 +160,7 @@ export function deleteCommunityPostByAdmin(postId: string, accessToken: string) 
 }
 
 export function reportCommunityPost(
-  body: { post_id: string; reported_email: string; reason_type: string; reason: string },
+  body: { post_id: string; reason_type: string; reason: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.communityReportPost, {
@@ -164,7 +171,7 @@ export function reportCommunityPost(
 }
 
 export function followCommunityUser(
-  body: { following_user_email: string; nickname: string },
+  body: { following_id: string; nickname: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.communityFollowUser, {
@@ -196,15 +203,15 @@ export function bookmarkCommunityPost(postId: string, accessToken: string) {
 export function getCommunityComments(
   postId: string,
   page: number,
-  userEmail = "",
+  accessToken?: string,
   issueCommentId = "",
 ) {
   return requestCommunity<CommunityCommentsResponse>(apiEndpoints.commentGet, {
+    accessToken,
     method: "POST",
     body: JSON.stringify({
       post_id: postId,
       page_num: page,
-      user_email: userEmail,
       issue_comment_id: issueCommentId,
     }),
   });
@@ -217,7 +224,6 @@ export function createCommunityComment(
     nickname: string;
     slug: string;
     title: string;
-    post_author_email: string;
     parent_comment_id?: string;
   },
   accessToken: string,
@@ -269,7 +275,7 @@ export function deleteCommunityCommentByAdmin(commentId: string, accessToken: st
 }
 
 export function reportCommunityComment(
-  body: { comment_id: string; reported_email: string; reason_type: string; reason: string },
+  body: { comment_id: string; reason_type: string; reason: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.commentReport, {
@@ -280,7 +286,7 @@ export function reportCommunityComment(
 }
 
 export function reportCommunityUser(
-  body: { reported_email: string; reason_type: string; reason: string },
+  body: { reported_id: string; reason_type: string; reason: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.userReport, {
@@ -291,7 +297,7 @@ export function reportCommunityUser(
 }
 
 export function blockCommunityUser(
-  body: { blocked_email: string; reason: string },
+  body: { blocked_id: string; reason: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.userBlock, {
@@ -301,16 +307,16 @@ export function blockCommunityUser(
   });
 }
 
-export function unblockCommunityUser(blockedEmail: string, accessToken: string) {
+export function unblockCommunityUser(blockedId: string, accessToken: string) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.userUnblock, {
     accessToken,
     method: "POST",
-    body: JSON.stringify({ blocked_email: blockedEmail, reason: "" }),
+    body: JSON.stringify({ blocked_id: blockedId, reason: "" }),
   });
 }
 
 export function penaltyCommunityUser(
-  body: { user_email: string; reason: string; penalty: string },
+  body: { user_id: string; reason: string; penalty: string },
   accessToken: string,
 ) {
   return authenticatedApiRequest<CommunityMutationResult>(apiEndpoints.userPenalty, {

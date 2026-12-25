@@ -105,22 +105,14 @@ function getUserRestrictionStatus(startTime?: string | null, endTime?: string | 
 }
 
 function isBlockedUser(
-  blocks: Array<{ blocked_email: string }> | undefined,
-  targetEmail?: string | null,
+  blocks: Array<{ blocked_id: string | null }> | undefined,
+  targetId?: string | null,
 ) {
-  return Boolean(targetEmail && blocks?.some((block) => block.blocked_email === targetEmail));
+  return Boolean(targetId && blocks?.some((block) => block.blocked_id === targetId));
 }
 
-function getCommunityUserDisplayName(userEmail?: string | null, nickname?: string | null) {
-  if (nickname?.trim()) {
-    return nickname;
-  }
-
-  if (userEmail?.trim()) {
-    return userEmail.split("@")[0] || userEmail;
-  }
-
-  return "익명";
+function getCommunityUserDisplayName(nickname?: string | null) {
+  return nickname?.trim() ? nickname : "익명";
 }
 
 export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPageProps) {
@@ -145,13 +137,11 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   const [editingCommentText, setEditingCommentText] = useState("");
   const { notice, showNotice } = useTransientNotice();
   const [reportTarget, setReportTarget] = useState<
-    | { type: "post"; id: string; reportedEmail: string }
-    | { type: "comment"; id: string; reportedEmail: string }
-    | { type: "user"; id: string; reportedEmail: string }
+    | { type: "post" | "comment" | "user"; id: string }
     | null
   >(null);
-  const [blockTarget, setBlockTarget] = useState<{ email: string; nickname: string } | null>(null);
-  const [penaltyTarget, setPenaltyTarget] = useState<{ email: string; nickname: string } | null>(null);
+  const [blockTarget, setBlockTarget] = useState<{ id: string; nickname: string } | null>(null);
+  const [penaltyTarget, setPenaltyTarget] = useState<{ id: string; nickname: string } | null>(null);
 
   const postHtml = useMemo(() => sanitizeCommunityHtml(detail?.post_detail.contents ?? ""), [detail?.post_detail.contents]);
   const postId = useMemo(() => getPostIdFromUrlParam(id), [id]);
@@ -160,17 +150,18 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     issueCommentId ? 0 : 1,
     Number(searchParams.get("comment_page") ?? searchParams.get("page") ?? (issueCommentId ? "0" : "1")) || (issueCommentId ? 0 : 1),
   );
-  const userEmail = session?.userInfo?.email ?? session?.user?.email ?? "";
+  const userId = session?.userInfo?.user_id ?? "";
+  const accessToken = session?.accessToken || undefined;
   const restrictionStatus = getUserRestrictionStatus(session?.userInfo?.start_time, session?.userInfo?.end_time);
   const isCommentRestricted = restrictionStatus !== "none";
 
   useEffect(() => {
-    if (status === "loading" || (!userEmail && initialDetail)) {
+    if (status === "loading" || (!accessToken && initialDetail)) {
       return;
     }
 
     let ignore = false;
-    getCommunityDetail(id, "", userEmail)
+    getCommunityDetail(id, "", accessToken)
       .then((nextDetail) => {
         if (!ignore) {
           setDetail(nextDetail);
@@ -186,12 +177,16 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     return () => {
       ignore = true;
     };
-  }, [id, initialDetail, status, userEmail]);
+  }, [accessToken, id, initialDetail, status]);
 
   useEffect(() => {
+    if (status === "loading") {
+      return;
+    }
+
     let ignore = false;
 
-    getCommunityDetailMetaData(id, userEmail)
+    getCommunityDetailMetaData(id, accessToken)
       .then((nextMeta) => {
         if (!ignore) {
           setMeta(nextMeta);
@@ -200,7 +195,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
       .catch(() => undefined);
 
     setCommentsError(null);
-    getCommunityComments(postId, commentPage, userEmail, issueCommentId)
+    getCommunityComments(postId, commentPage, accessToken, issueCommentId)
       .then((nextComments) => {
         if (!ignore) {
           setComments(nextComments);
@@ -216,7 +211,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     return () => {
       ignore = true;
     };
-  }, [commentPage, id, issueCommentId, postId, userEmail]);
+  }, [accessToken, commentPage, id, issueCommentId, postId, status]);
 
   useEffect(() => {
     const storageKey = `community-view:${id}`;
@@ -228,8 +223,8 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   }, [id]);
 
   async function refreshMetaAndComments() {
-    const nextMeta = await getCommunityDetailMetaData(id, userEmail).catch(() => null);
-    const nextComments = await getCommunityComments(postId, commentPage, userEmail, issueCommentId);
+    const nextMeta = await getCommunityDetailMetaData(id, accessToken).catch(() => null);
+    const nextComments = await getCommunityComments(postId, commentPage, accessToken, issueCommentId);
     if (nextMeta) {
       setMeta(nextMeta);
     }
@@ -255,7 +250,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   }, [comments, issueCommentId]);
 
   async function refreshDetail() {
-    const nextDetail = await getCommunityDetail(id, "", userEmail);
+    const nextDetail = await getCommunityDetail(id, "", accessToken);
     setDetail(nextDetail);
   }
 
@@ -303,7 +298,6 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
         nickname: session?.userInfo?.nickname ?? session?.user?.name ?? "User",
         slug: detail.post_detail.slug,
         title: detail.post_detail.title,
-        post_author_email: detail.post_detail.user_email,
         ...(replyTarget ? { parent_comment_id: replyTarget } : {}),
       },
       session!.accessToken,
@@ -330,12 +324,12 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   }
 
   async function toggleFollow() {
-    if (!(await requireLogin()) || !detail?.author_detail) {
+    if (!(await requireLogin()) || !detail?.author_detail?.user_id) {
       return;
     }
     await followCommunityUser(
       {
-        following_user_email: detail.author_detail.user_email,
+        following_id: detail.author_detail.user_id,
         nickname: detail.author_detail.nickname ?? detail.post_detail.nickname ?? "User",
       },
       session!.accessToken,
@@ -376,7 +370,6 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
         nickname: session?.userInfo?.nickname ?? session?.user?.name ?? "User",
         slug: detail.post_detail.slug,
         title: detail.post_detail.title,
-        post_author_email: detail.post_detail.user_email,
         parent_comment_id: parentCommentId,
       },
       session!.accessToken,
@@ -385,10 +378,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   }
 
   async function openReportTarget(
-    target:
-      | { type: "post"; id: string; reportedEmail: string }
-      | { type: "comment"; id: string; reportedEmail: string }
-      | { type: "user"; id: string; reportedEmail: string },
+    target: { type: "post" | "comment" | "user"; id: string },
   ) {
     if (!(await requireLogin())) {
       return;
@@ -416,7 +406,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     }
 
     const result = await blockCommunityUser(
-      { blocked_email: blockTarget.email, reason },
+      { blocked_id: blockTarget.id, reason },
       session!.accessToken,
     );
     await updateUserBlocksFromResult(result.result);
@@ -424,12 +414,12 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     showNotice("사용자를 차단했습니다.");
   }
 
-  async function submitUnblockUser(targetEmail: string) {
+  async function submitUnblockUser(targetId: string) {
     if (!(await requireLogin())) {
       return;
     }
 
-    const result = await unblockCommunityUser(targetEmail, session!.accessToken);
+    const result = await unblockCommunityUser(targetId, session!.accessToken);
     await updateUserBlocksFromResult(result.result);
     showNotice("차단을 해제했습니다.");
   }
@@ -440,7 +430,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
     }
 
     await penaltyCommunityUser(
-      { user_email: penaltyTarget.email, penalty, reason },
+      { user_id: penaltyTarget.id, penalty, reason },
       session!.accessToken,
     );
     setPenaltyTarget(null);
@@ -499,16 +489,14 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
   }
 
   const post = detail.post_detail;
-  const isAuthor = status === "authenticated" && userEmail && userEmail === post.user_email;
+  const authorId = post.user_id;
+  const isAuthor = status === "authenticated" && Boolean(userId) && userId === authorId;
   const isAdmin = status === "authenticated" && Boolean(session?.userInfo?.is_admin);
-  const isFollowing = Boolean(userEmail) &&
+  const isFollowing = Boolean(accessToken) &&
     (detail.author_detail?.is_follow === true || detail.author_detail?.is_follow === 1);
-  const isPostAuthorBlocked = isBlockedUser(session?.userInfo?.user_blocks, post.user_email);
-  const postAuthorName = getCommunityUserDisplayName(post.user_email, post.nickname);
-  const authorPanelName = getCommunityUserDisplayName(
-    detail.author_detail?.user_email ?? post.user_email,
-    detail.author_detail?.nickname ?? post.nickname,
-  );
+  const isPostAuthorBlocked = isBlockedUser(session?.userInfo?.user_blocks, authorId);
+  const postAuthorName = getCommunityUserDisplayName(post.nickname);
+  const authorPanelName = getCommunityUserDisplayName(detail.author_detail?.nickname ?? post.nickname);
 
   return (
     <main className="bg-gray-50 py-8 text-gray-950 dark:bg-[#1f232b] dark:text-gray-50">
@@ -613,7 +601,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
             {!isAuthor ? (
               <button
                 type="button"
-                onClick={() => openReportTarget({ type: "post", id: postId, reportedEmail: post.user_email })}
+                onClick={() => openReportTarget({ type: "post", id: postId })}
                 className="inline-flex h-10 items-center gap-2 rounded-md border border-gray-200 px-4 text-sm font-bold text-gray-700 transition hover:border-red-300 hover:text-red-600 dark:border-gray-700 dark:text-gray-200 dark:hover:border-red-500 dark:hover:text-red-300"
               >
                 <Flag className="h-4 w-4" />
@@ -700,7 +688,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                   isAdmin={isAdmin}
                   isEditing={editingCommentId === comment.id}
                   editText={editingCommentText}
-                  currentUserEmail={userEmail}
+                  currentUserId={userId}
                   onEditTextChange={setEditingCommentText}
                   onCancelEdit={() => {
                     setEditingCommentId(null);
@@ -730,11 +718,11 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                       await refreshMetaAndComments();
                     }
                   }}
-                  onReport={() => openReportTarget({ type: "comment", id: comment.id, reportedEmail: comment.user_email })}
+                  onReport={() => openReportTarget({ type: "comment", id: comment.id })}
                   requireLogin={requireLogin}
                   isCommentRestricted={isCommentRestricted}
                   onRestrictedComment={() => showNotice("현재 댓글 작성이 제한된 상태입니다.")}
-                  isBlocked={isBlockedUser(session?.userInfo?.user_blocks, comment.user_email)}
+                  isBlocked={isBlockedUser(session?.userInfo?.user_blocks, comment.user_id)}
                 />
               ))}
               {!commentsError && comments && comments.total > 0 && comments.comments.length === 0 && comments.issue_comments.length === 0 ? (
@@ -771,7 +759,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                 <strong className="mt-1 block">{detail.author_detail?.like_count ?? 0}</strong>
               </div>
             </div>
-            {userEmail !== detail.author_detail?.user_email ? (
+            {authorId && !isAuthor ? (
               <div className="mt-3 grid gap-2">
                 <button
                   type="button"
@@ -788,7 +776,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => openReportTarget({ type: "user", id: post.user_email, reportedEmail: post.user_email })}
+                    onClick={() => openReportTarget({ type: "user", id: authorId })}
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-gray-200 text-xs font-bold text-gray-700 transition hover:border-red-300 hover:text-red-600 dark:border-gray-700 dark:text-gray-200 dark:hover:border-red-500 dark:hover:text-red-300"
                   >
                     <Flag className="h-3.5 w-3.5" />
@@ -797,7 +785,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                   {isPostAuthorBlocked ? (
                     <button
                       type="button"
-                      onClick={() => submitUnblockUser(post.user_email)}
+                      onClick={() => submitUnblockUser(authorId)}
                       className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-sky-200 text-xs font-bold text-sky-700 transition hover:bg-sky-50 dark:border-sky-500/30 dark:text-sky-300 dark:hover:bg-sky-500/10"
                     >
                       <UserCheck className="h-3.5 w-3.5" />
@@ -806,7 +794,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setBlockTarget({ email: post.user_email, nickname: postAuthorName })}
+                      onClick={() => setBlockTarget({ id: authorId, nickname: postAuthorName })}
                       className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-gray-200 text-xs font-bold text-gray-700 transition hover:border-red-300 hover:text-red-600 dark:border-gray-700 dark:text-gray-200 dark:hover:border-red-500 dark:hover:text-red-300"
                     >
                       <UserX className="h-3.5 w-3.5" />
@@ -817,7 +805,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
                 {isAdmin ? (
                   <button
                     type="button"
-                    onClick={() => setPenaltyTarget({ email: post.user_email, nickname: postAuthorName })}
+                    onClick={() => setPenaltyTarget({ id: authorId, nickname: postAuthorName })}
                     className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-red-200 text-sm font-bold text-red-600 transition hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                   >
                     <Shield className="h-4 w-4" />
@@ -859,7 +847,6 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
             await reportCommunityPost(
               {
                 post_id: reportTarget.id,
-                reported_email: reportTarget.reportedEmail,
                 reason_type: reasonType,
                 reason,
               },
@@ -869,7 +856,6 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
             await reportCommunityComment(
               {
                 comment_id: reportTarget.id,
-                reported_email: reportTarget.reportedEmail,
                 reason_type: reasonType,
                 reason,
               },
@@ -878,7 +864,7 @@ export function CommunityDetailPage({ id, initialDetail }: CommunityDetailPagePr
           } else {
             await reportCommunityUser(
               {
-                reported_email: reportTarget.reportedEmail,
+                reported_id: reportTarget.id,
                 reason_type: reasonType,
                 reason,
               },
@@ -915,7 +901,7 @@ function IssueCommentCard({
   postId: string;
 }) {
   const isDeleted = comment.delete_by_admin || comment.delete_by_user;
-  const commentAuthorName = getCommunityUserDisplayName(comment.user_email, comment.nickname);
+  const commentAuthorName = getCommunityUserDisplayName(comment.nickname);
 
   return (
     <Link
@@ -997,7 +983,7 @@ function CommunityCommentCard({
   isAdmin,
   isEditing,
   editText,
-  currentUserEmail,
+  currentUserId,
   onEditTextChange,
   onCancelEdit,
   onStartEdit,
@@ -1016,7 +1002,7 @@ function CommunityCommentCard({
   isAdmin: boolean;
   isEditing: boolean;
   editText: string;
-  currentUserEmail: string;
+  currentUserId: string;
   onEditTextChange: (value: string) => void;
   onCancelEdit: () => void;
   onStartEdit: () => void;
@@ -1033,10 +1019,10 @@ function CommunityCommentCard({
 }) {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
-  const isOwner = Boolean(currentUserEmail && currentUserEmail === comment.user_email);
+  const isOwner = Boolean(currentUserId && currentUserId === comment.user_id);
   const isDeleted = comment.delete_by_admin || comment.delete_by_user;
   const isHiddenByBlock = isBlocked && !isOwner && !isDeleted;
-  const commentAuthorName = getCommunityUserDisplayName(comment.user_email, comment.nickname);
+  const commentAuthorName = getCommunityUserDisplayName(comment.nickname);
   const isUpdated = !isDeleted && comment.create_time !== comment.update_time;
   const depth = Math.max(1, Math.min(comment.depth || 1, 5));
   const indent = depth > 1 ? (depth - 1) * 24 : 0;
@@ -1271,7 +1257,7 @@ function CommunityReportDialog({
   onClose,
   onSubmit,
 }: {
-  target: { type: "post" | "comment" | "user"; id: string; reportedEmail: string } | null;
+  target: { type: "post" | "comment" | "user"; id: string } | null;
   accessToken?: string;
   onLoginRequired: () => void;
   onClose: () => void;
@@ -1354,7 +1340,7 @@ function CommunityBlockDialog({
   onClose,
   onSubmit,
 }: {
-  target: { email: string; nickname: string } | null;
+  target: { id: string; nickname: string } | null;
   onClose: () => void;
   onSubmit: (reason: string) => Promise<void>;
 }) {
@@ -1419,7 +1405,7 @@ function CommunityPenaltyDialog({
   onClose,
   onSubmit,
 }: {
-  target: { email: string; nickname: string } | null;
+  target: { id: string; nickname: string } | null;
   onClose: () => void;
   onSubmit: (penalty: string, reason: string) => Promise<void>;
 }) {

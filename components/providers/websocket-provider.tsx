@@ -32,7 +32,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   }, [account, status]);
 
   useEffect(() => {
-    const host = process.env.NEXT_PUBLIC_REDIS_HOST;
+    const host = process.env.NEXT_PUBLIC_LOCATION_WS_HOST || process.env.NEXT_PUBLIC_REDIS_HOST;
     if (reauthenticationRequired) {
       useWsStore.getState().setLocationConnection("auth-required");
       return;

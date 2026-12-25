@@ -1,7 +1,7 @@
 export interface CommunityPost {
   id: string;
   slug: string;
-  user_email: string;
+  user_id: string | null;
   nickname: string | null;
   category: string;
   title: string;
@@ -26,7 +26,7 @@ export interface CommunityListResponse {
 }
 
 export interface CommunityAuthorDetail {
-  user_email: string;
+  user_id: string | null;
   nickname: string | null;
   posts_count: number | null;
   like_count: number | null;
@@ -80,7 +80,7 @@ export interface CommunityComment {
   parent_id: string | null;
   post_id: string;
   path: string | null;
-  user_email: string;
+  user_id: string | null;
   contents: string;
   delete_by_user: boolean;
   delete_by_admin: boolean;

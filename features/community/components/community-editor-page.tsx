@@ -246,8 +246,12 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
                 showNotice("로그인이 필요한 기능입니다.");
                 throw new Error("login-required");
               }
+              if (file.size > 10 * 1024 * 1024) {
+                showNotice("이미지는 한 장당 최대 10MB까지 올릴 수 있습니다.");
+                throw new Error("image-too-large");
+              }
               setError(null);
-              return uploadCommunityImage(file);
+              return uploadCommunityImage(file, session.accessToken);
             }}
             disabled={status === "loading" || isSaving || isDraftLoading || isUpdateLoading}
             isUploading={isUploading}
