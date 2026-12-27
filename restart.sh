@@ -89,7 +89,7 @@ start_server() {
   # LOG_TZ로 시간대 변경 가능 (기본: Asia/Seoul).
   $NOHUP bash -c '
     export TZ="$4"
-    PORT="$1" "$2" --dir "$3" start 2>&1 |
+    MALLOC_ARENA_MAX=2 PORT="$1" "$2" --dir "$3" start 2>&1 |
       while IFS= read -r line || [ -n "$line" ]; do
         timestamp=$(date "+%Y-%m-%d %H:%M:%S %z")
         printf "[%s] %s\n" "$timestamp" "$line" >> "$3/log_history/${timestamp%% *}.log"
