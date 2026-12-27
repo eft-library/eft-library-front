@@ -9,10 +9,10 @@ export const metadata = createPageMetadata({
   path: "/battle-pass",
 });
 
-export default function Page() {
+export default function Page({ searchParams }: { searchParams: Promise<{ season?: string | string[] }> }) {
   return (
     <Suspense fallback={<BattlePassLoading />}>
-      <BattlePassRoute />
+      <BattlePassRoute searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -2,16 +2,19 @@
 
 import Image from "next/image";
 import { FileQuestion, Package } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
-import { documentMapName, kordBreachGuide, rewardTypeName } from "../season-guide";
+import { dailyDocumentLimits, documentMapName, kordBreachGuide, rewardTypeName } from "../season-guide";
+import { SeasonPicker } from "./season-picker";
 import type { Locale } from "@/i18n/config";
 import type {
   BattlePassData,
   BattlePassDocument,
   BattlePassRequirement,
   BattlePassReward,
+  BattlePassSeason,
 } from "@/types/api/battle-pass";
 
 const copy = {
@@ -28,6 +31,11 @@ const copy = {
     classified: "확장 허브에서 구매할 수 있고, 모든 문서를 대신하며 다음 배틀패스에서도 사용할 수 있어요.",
     steps: ["문서 줍기 · 모든 맵과 모드에서 PMC와 스캐브가 각자의 문서를 주울 수 있어요.", "문서로 보상 해금 · 보상에 필요한 수만큼 문서를 내세요.", "다음 페이지 열기 · 앞 페이지의 보상을 필요한 수만큼 받으세요."],
     season: "시즌",
+    seasonSelection: "배틀패스 시즌 선택",
+    current: "현재 시즌",
+    archived: "보관함",
+    switchNote: "레이드에서 나오는 문서는 게임에서 활성화한 배틀패스에 따라 달라집니다. 지난 배틀패스를 진행하려면 게임에서 그 배틀패스로 바꾸세요.",
+    purchaseNote: "시즌 중에 KORD BREACH 배틀패스를 열지 않았다면 게임의 확장팩 허브에서 2,500 타르코인으로 구매해야 진행할 수 있습니다.",
     title: "배틀패스",
     description: "레이드에서 TerraGroup 문서를 모아 보상을 해금하세요. 진행도와 보상은 모든 게임 모드가 공유합니다.",
     pageSelection: "페이지 선택",
@@ -37,12 +45,14 @@ const copy = {
     requirements: "필요 문서",
     documentIndex: "DOCUMENT INDEX",
     documentList: "문서 종류와 나오는 맵",
+    documentTypes: "문서 종류",
     documentDescription: "모든 보상 교환에 필요한 문서의 총 수량입니다.",
     totalDocuments: (count: number) => `총 ${count}개`,
     classifiedPurchase: "타르코인으로 구매 가능",
     dailyLimit: "DAILY LIMIT",
     dailyLimitTitle: "문서 일일 획득 제한",
     dailyLimitDescription: "일일 획득 제한은 24시간마다 초기화되며, 모드끼리 공유합니다.",
+    dailyLimitByMode: "한도는 모드마다 다르지만, 그날 모은 수는 모든 모드가 공유합니다. 문서를 가지고 탈출하면 제한 시간이 시작됩니다.",
     seasonalPvp: "시즌제 PVP",
     pvpZone: "PVP 존",
     pveZone: "PVE 존",
@@ -69,6 +79,11 @@ const copy = {
     classified: "Available in the Expansion Hub. Replaces any document type and carries over to future battle passes.",
     steps: ["Find documents · PMC and Scav players can pick up their own copy on every map and mode.", "Unlock rewards · Turn in the required number of documents.", "Open the next page · Claim the required number of rewards from the previous page."],
     season: "Season",
+    seasonSelection: "Select battle pass season",
+    current: "Current season",
+    archived: "Archive",
+    switchNote: "The battle pass that is active in the game decides which documents appear in raids. To progress a past battle pass, switch to it in the game.",
+    purchaseNote: "If you did not unlock the KORD BREACH battle pass during its season, you need to buy it for 2,500 TarCoins in the in-game Expansion Hub.",
     title: "Battle Pass",
     description: "Collect TerraGroup documents in raids to unlock rewards. Progress and rewards are shared across game modes.",
     pageSelection: "Select Page",
@@ -78,12 +93,14 @@ const copy = {
     requirements: "Required documents",
     documentIndex: "DOCUMENT INDEX",
     documentList: "Document Types and Maps",
+    documentTypes: "Document types",
     documentDescription: "Total documents required to exchange every reward.",
     totalDocuments: (count: number) => `${count} total`,
     classifiedPurchase: "Available with TarCoin",
     dailyLimit: "DAILY LIMIT",
     dailyLimitTitle: "Daily Document Limit",
     dailyLimitDescription: "The daily limit resets every 24 hours and is shared across modes.",
+    dailyLimitByMode: "The limit depends on the mode, but progress toward it is shared across all modes. The timer starts when you extract with documents.",
     seasonalPvp: "Seasonal PVP",
     pvpZone: "PVP Zone",
     pveZone: "PVE Zone",
@@ -110,6 +127,11 @@ const copy = {
     classified: "拡張ハブで購入でき、すべての文書の代わりに使用できます。次のバトルパスにも持ち越せます。",
     steps: ["文書を拾う · 全マップ・全モードでPMCもScavも自分の文書を拾えます。", "文書で報酬を解放 · 必要数の文書を納品します。", "次のページを開く · 前のページで必要数の報酬を受け取ります。"],
     season: "シーズン",
+    seasonSelection: "バトルパスのシーズン選択",
+    current: "現在のシーズン",
+    archived: "アーカイブ",
+    switchNote: "レイドに出現する文書は、ゲーム内で有効にしているバトルパスによって変わります。過去のバトルパスを進めるには、ゲーム内で切り替えてください。",
+    purchaseNote: "シーズン中にKORD BREACHバトルパスを解放していない場合は、ゲーム内の拡張ハブで2,500 TarCoinで購入する必要があります。",
     title: "バトルパス",
     description: "レイドでTerraGroupの文書を集めて報酬を解放しましょう。進行度と報酬は全モード共通です。",
     pageSelection: "ページ選択",
@@ -119,12 +141,14 @@ const copy = {
     requirements: "必要文書",
     documentIndex: "DOCUMENT INDEX",
     documentList: "文書の種類と出現マップ",
+    documentTypes: "文書の種類",
     documentDescription: "すべての報酬交換に必要な文書の合計数です。",
     totalDocuments: (count: number) => `合計 ${count}枚`,
     classifiedPurchase: "TarCoinで購入可能",
     dailyLimit: "DAILY LIMIT",
     dailyLimitTitle: "文書の1日獲得制限",
     dailyLimitDescription: "獲得制限は24時間ごとにリセットされ、モード間で共有されます。",
+    dailyLimitByMode: "上限はモードごとに異なりますが、その日に集めた数は全モードで共有されます。文書を持って脱出するとタイマーが始まります。",
     seasonalPvp: "シーズン制PVP",
     pvpZone: "PVPゾーン",
     pveZone: "PVEゾーン",
@@ -152,8 +176,7 @@ function localizedName(data: LocalizedName, locale: Locale) {
   return data.name_en ?? "";
 }
 
-function seasonTitle(data: BattlePassData, locale: Locale) {
-  const season = data.season;
+function seasonTitle(season: BattlePassSeason, locale: Locale) {
   if (locale === "ko") return season.title_ko ?? season.title_en ?? season.code;
   if (locale === "ja") return season.title_ja ?? season.title_en ?? season.code;
   return season.title_en ?? season.code;
@@ -176,8 +199,9 @@ function getDocumentTotals(data: BattlePassData) {
   return totals;
 }
 
-export function BattlePassPage({ data, locale }: { data: BattlePassData | null; locale: Locale }) {
+export function BattlePassPage({ data, seasons, locale }: { data: BattlePassData | null; seasons: BattlePassSeason[]; locale: Locale }) {
   const labels = copy[locale];
+  const router = useRouter();
   const [selectedPageNumber, setSelectedPageNumber] = useState(data?.pages[0]?.page_number ?? 1);
 
   useEffect(() => {
@@ -212,19 +236,41 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
     .map((reward) => ({ page: page.page_number, reward })));
   const totalPrice = allRewards.reduce((total, { reward }) => total + reward.document_price, 0);
   const guide = data.season.code === "kord-breach" ? kordBreachGuide : null;
+  const dailyLimits = dailyDocumentLimits[data.season.code];
   const currentPageNumber = selectedPage?.page_number ?? selectedPageNumber;
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-[1280px] px-4 py-8 sm:px-7 sm:py-10 lg:px-10 lg:py-14">
+      {seasons.length > 1 && (
+        <div className="mb-4 flex flex-col items-start gap-2">
+          <SeasonPicker
+            label={labels.seasonSelection}
+            options={seasons.map((season) => ({
+              code: season.code,
+              title: seasonTitle(season, locale),
+              status: season.is_active ? labels.current : labels.archived,
+              period: seasonPeriod(season, locale)?.join(" ~ ") ?? null,
+            }))}
+            value={data.season.code}
+            onChange={(code) => router.push(`/battle-pass?season=${encodeURIComponent(code)}`, { scroll: false })}
+          />
+          <p className="text-xs leading-5 text-gray-600 dark:text-gray-400">{labels.switchNote}</p>
+          {data.season.code === "kord-breach" && !data.season.is_active && (
+            <p className="text-xs leading-5 text-gray-600 dark:text-gray-400">{labels.purchaseNote}</p>
+          )}
+        </div>
+      )}
       <header className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
-        <span className="block text-xs font-bold tracking-wider text-amber-800 dark:text-amber-300">
-          {labels.season} · {seasonTitle(data, locale)}
-        </span>
-        <h1 className="mt-3 text-center text-3xl font-black tracking-tight sm:text-4xl">{labels.title}</h1>
+        {seasons.length <= 1 && (
+          <span className="mb-3 block text-xs font-bold tracking-wider text-amber-800 dark:text-amber-300">
+            {labels.season} · {seasonTitle(data.season, locale)}
+          </span>
+        )}
+        <h1 className="text-center text-3xl font-black tracking-tight sm:text-4xl">{labels.title}</h1>
         <p className="mt-4 text-sm leading-6 text-gray-700 dark:text-gray-300">{labels.description}</p>
         <SeasonProgress season={data.season} locale={locale} />
         <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[allRewards.length, totalPages, totalPrice, ...(guide ? [guide.dailyLimits[0]] : [])].map((value, index) => (
+          {[allRewards.length, totalPages, totalPrice, ...(dailyLimits ? [dailyLimits[0]] : [])].map((value, index) => (
             <div key={labels.summary[index]} className="grid gap-1 rounded-lg border border-line bg-surface-elevated p-3">
               <dt className="col-start-1 row-start-2 text-xs text-gray-600 dark:text-gray-400">{labels.summary[index]}</dt>
               <dd className="col-start-1 row-start-1 text-xl font-black tabular-nums">{new Intl.NumberFormat(locale).format(value)}</dd>
@@ -272,7 +318,7 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
           ))}
         </div>}
       </div>
-      <p className="mb-4 rounded-lg border border-dashed border-line bg-surface p-3 text-xs text-gray-700 dark:text-gray-300">{labels.vary}</p>
+      {guide && <p className="mb-4 rounded-lg border border-dashed border-line bg-surface p-3 text-xs text-gray-700 dark:text-gray-300">{labels.vary}</p>}
 
       {selectedPage?.rewards.length ? (
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5" aria-label={labels.pageRewards(currentPageNumber)}>
@@ -294,7 +340,7 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
 
       <InfoSection
         kicker={labels.documentIndex}
-        title={labels.documentList}
+        title={guide ? labels.documentList : labels.documentTypes}
         description={labels.documentDescription}
       >
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -312,23 +358,23 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
         </div>
       </InfoSection>
 
-      {guide && <><InfoSection
+      {dailyLimits && <InfoSection
         kicker={labels.dailyLimit}
         title={labels.dailyLimitTitle}
-        description={labels.dailyLimitDescription}
+        description={guide ? labels.dailyLimitDescription : labels.dailyLimitByMode}
       >
         <div className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-3">
           {[labels.seasonalPvp, labels.pvpZone, labels.pveZone].map((mode, index) => (
             <div key={mode} className="flex items-center justify-between gap-4 bg-surface px-5 py-4">
               <span className="text-sm font-semibold">{mode}</span>
-              <strong className="whitespace-nowrap font-mono text-xs text-amber-600 dark:text-amber-400">{labels.perDay(guide.dailyLimits[index])}</strong>
+              <strong className="whitespace-nowrap font-mono text-xs text-amber-600 dark:text-amber-400">{labels.perDay(dailyLimits[index])}</strong>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">{labels.shared}</p>
-      </InfoSection>
+        {guide && <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">{labels.shared}</p>}
+      </InfoSection>}
 
-      <InfoSection kicker={labels.exchange} title={labels.exchangeTitle}>
+      {guide && <InfoSection kicker={labels.exchange} title={labels.exchangeTitle}>
         <ul className="grid gap-3 sm:grid-cols-2">
           {[labels.exchangeDocument, labels.exchangeCrate].map((rule) => (
             <li key={rule} className="flex items-center gap-4 rounded-xl border border-line bg-surface px-5 py-4 text-sm font-medium leading-6">
@@ -337,7 +383,7 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
             </li>
           ))}
         </ul>
-      </InfoSection></>}
+      </InfoSection>}
       <details className="mt-8 rounded-xl border border-line bg-surface p-4">
         <summary className="cursor-pointer font-bold focus-visible:outline-2 focus-visible:outline-accent">{labels.allRewards}</summary>
         <div className="mt-4 overflow-x-auto">
@@ -355,20 +401,31 @@ export function BattlePassPage({ data, locale }: { data: BattlePassData | null; 
   );
 }
 
-function SeasonProgress({ season, locale }: { season: BattlePassData["season"]; locale: Locale }) {
-  const [now, setNow] = useState<number>();
-  useEffect(() => { setNow(Date.now()); }, []);
+function seasonPeriod(season: BattlePassSeason, locale: Locale) {
   const start = Date.parse(season.start_time ?? "");
   const end = Date.parse(season.end_time ?? "");
-  if (now === undefined || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Seoul" });
+  return [dates.format(start), dates.format(end)] as const;
+}
+
+function SeasonProgress({ season, locale }: { season: BattlePassSeason; locale: Locale }) {
+  const [now, setNow] = useState<number>();
+  useEffect(() => { setNow(Date.now()); }, []);
+  const period = seasonPeriod(season, locale);
+  if (now === undefined || !period) return null;
+  const start = Date.parse(season.start_time ?? "");
+  const end = Date.parse(season.end_time ?? "");
   const progress = Math.round(Math.max(0, Math.min(1, (now - start) / (end - start))) * 100);
   const days = Math.ceil((end - now) / 86_400_000);
-  const dates = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Seoul" });
-  return <div className="mt-4">
-    <progress aria-label={`${copy[locale].season} · ${progress}%`} value={progress} max={100} className="h-2 w-full accent-amber-600" />
-    <p className="flex flex-wrap justify-between gap-2 text-xs text-gray-600 dark:text-gray-400">
-      <span>{dates.format(start)}</span><span>{progress}%</span><span>{dates.format(end)}{days > 0 && ` · D-${days}`}</span>
-    </p>
+  return <div className="mt-5">
+    <div className="flex items-center gap-3 text-sm font-bold">
+      <div role="progressbar" aria-label={`${copy[locale].season} · ${period.join(" ~ ")}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+        <div className="h-full min-w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" style={{ width: `${progress}%` }} />
+      </div>
+      <span className="shrink-0 tabular-nums">{days > 0 ? `D-${days}` : `${progress}%`}</span>
+    </div>
+    <p className="mt-1.5 text-xs tabular-nums text-gray-600 dark:text-gray-400">{period.join(" ~ ")}</p>
   </div>;
 }
 

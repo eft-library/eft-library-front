@@ -23,6 +23,7 @@ import { ChatUserMenu } from "./chat-user-menu";
 import { ChatOnlineUsers } from "./chat-online-users";
 import { useChatScroll } from "./use-chat-scroll";
 import { useLiveMapChat } from "./use-live-map-chat";
+import { useLobbyUnread } from "./use-lobby-unread";
 
 
 function MessageRow({ message, mine, locale, party, onReport, interactive }: {
@@ -81,6 +82,7 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; nickname: string }>>([]);
   const messages = chat.messages.lobby;
+  const unread = useLobbyUnread({ messages, myId: chat.me?.id, open: chat.open });
   const outgoing = chat.outgoing
     .filter((entry) => entry.channel === "lobby")
     .sort((a, b) => a.createdAt - b.createdAt);
@@ -272,9 +274,10 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
           </div>
         </div>
       )}
-      <button type="button" aria-label={t("모집 채팅", "Recruitment chat", "募集チャット")} title={t("모집 채팅", "Recruitment chat", "募集チャット")} aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className="pointer-events-auto relative inline-flex h-9 w-[4.5rem] items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 text-sm font-bold text-gray-800 shadow-lg transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-[#3a3d41] dark:bg-[#1f2124] dark:text-gray-100 dark:hover:bg-[#2a2d31]">
+      <button type="button" aria-label={unread ? t(`모집 채팅, 새 글 ${unread}개`, `Recruitment chat, ${unread} new`, `募集チャット、新着${unread}件`) : t("모집 채팅", "Recruitment chat", "募集チャット")} title={t("모집 채팅", "Recruitment chat", "募集チャット")} aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className="pointer-events-auto relative inline-flex h-9 w-[4.5rem] items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 text-sm font-bold text-gray-800 shadow-lg transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-[#3a3d41] dark:bg-[#1f2124] dark:text-gray-100 dark:hover:bg-[#2a2d31]">
         <MessageCircle className="h-4 w-4 text-orange-500" />
         <span>{t("모집", "Recruit", "募集")}</span>
+        {unread && <span aria-hidden="true" className="absolute -right-2 -top-2 min-w-5 rounded-full bg-orange-600 px-1 py-0.5 text-center text-xs leading-none tabular-nums text-white dark:bg-orange-400 dark:text-gray-950">{unread}</span>}
       </button>
     </div>
   );

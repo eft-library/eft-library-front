@@ -3,7 +3,6 @@ import type { Locale } from "@/i18n/config";
 // Editorial guide accompanying the Kord Breach redesign. Scope these rules to
 // its season code so they cannot carry over automatically to another season.
 export const kordBreachGuide = {
-  dailyLimits: [40, 25, 15],
   maps: {
     "Blueprints and technical documentation": ["Interchange", "Factory", "Labyrinth"],
     "Financial documents": ["Customs", "Streets of Tarkov", "Interchange"],
@@ -16,6 +15,12 @@ export const kordBreachGuide = {
   } as Readonly<Partial<Record<string, readonly string[]>>>,
 };
 
+// In-game daily document caps per season: seasonal PvP, PvP zone, PvE zone.
+export const dailyDocumentLimits: Readonly<Partial<Record<string, readonly [number, number, number]>>> = {
+  "kord-breach": [40, 25, 15],
+  "untar-control": [25, 10, 10],
+};
+
 const mapNames: Readonly<Record<string, { ko: string; ja: string }>> = {
   Interchange: { ko: "인터체인지", ja: "インターチェンジ" },
   Factory: { ko: "공장", ja: "ファクトリー" },
@@ -24,7 +29,7 @@ const mapNames: Readonly<Record<string, { ko: string; ja: string }>> = {
   "Streets of Tarkov": { ko: "타르코프 시내", ja: "タルコフ市街地" },
   "The Lab": { ko: "연구소", ja: "ラボ" },
   "Ground Zero": { ko: "그라운드 제로", ja: "グラウンドゼロ" },
-  Icebreaker: { ko: "아이스브레이커", ja: "アイスブレーカー" },
+  Icebreaker: { ko: "쇄빙선", ja: "アイスブレーカー" },
   Reserve: { ko: "리저브", ja: "リザーブ" },
   Lighthouse: { ko: "등대", ja: "ライトハウス" },
   Shoreline: { ko: "해안선", ja: "ショアライン" },
@@ -45,6 +50,7 @@ const rewardTypes: Readonly<Record<string, { ko: string; ja: string }>> = {
   "PMC Face": { ko: "PMC 얼굴", ja: "PMCの顔" },
   "Mannequin pose": { ko: "마네킹 포즈", ja: "マネキンポーズ" },
   Poster: { ko: "포스터", ja: "ポスター" },
+  Item: { ko: "아이템", ja: "アイテム" },
   "PMC Voice": { ko: "PMC 음성", ja: "PMCボイス" },
   "Melee weapon": { ko: "근접 무기", ja: "近接武器" },
   "Main menu background": { ko: "메인 메뉴 배경", ja: "メインメニュー背景" },

@@ -56,6 +56,7 @@ export const apiEndpoints = {
   kordBreachDeletePreset: "/api/kord-breach/v3/delete-preset",
   kordBreachRandom: "/api/kord-breach/v3/random",
   battlePassActive: "/api/battle-pass/v3/active",
+  battlePassSeasons: "/api/battle-pass/v3/seasons",
   deploymentNoticeStatus: "/api/deployment-notice/v3/status",
 } as const;
 
