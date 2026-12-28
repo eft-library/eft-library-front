@@ -8,6 +8,8 @@ import {
   questEndpoints,
 } from "@/lib/config/api-endpoints";
 import { apiGet } from "@/lib/api/api-client";
+import { authenticatedApiRequest } from "@/lib/api/auth-client";
+import type { DrawingStroke, DrawingVersion, PersonalDrawing } from "@/types/api/live-map-drawing";
 import type { QuestCompletionGraphNode } from "@/types/api/quest";
 import type {
   EventInfo,
@@ -16,6 +18,29 @@ import type {
   LiveMapQuestInfo,
   StoryInfo,
 } from "@/types/api/live-map";
+
+export function getPersonalDrawing(path: string, accessToken: string) {
+  return authenticatedApiRequest<PersonalDrawing>(path, {
+    accessToken,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
+export function savePersonalDrawing(
+  path: string,
+  accessToken: string,
+  version: number,
+  strokes: DrawingStroke[],
+) {
+  return authenticatedApiRequest<DrawingVersion>(path, {
+    accessToken,
+    method: "PUT",
+    body: JSON.stringify({ version, strokes }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+}
 
 function withCoordinateInfo(liveMap: LiveMapDetailResponse): LiveMapPageData {
   const coordinateFloor = liveMap.floors.find((floor) => floor.map_bounds);

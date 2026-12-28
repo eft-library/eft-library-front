@@ -4,6 +4,25 @@ import { fetchWithAuthRecovery } from "@/lib/auth/auth-recovery";
 import { getApiBaseUrl } from "@/lib/config/app-env";
 import { getLiveMapDetailEndpoint } from "@/lib/config/api-endpoints";
 import type { LiveMapDetailResponse } from "@/types/api/live-map";
+import type { DrawingStroke, PartyDrawing } from "@/types/api/live-map-drawing";
+
+export type PartyDrawingEdit =
+  | { type: "add"; map_id: string; floor_id: string; stroke: DrawingStroke & { id: string } }
+  | { type: "undo"; id: string }
+  | { type: "clear" };
+
+export function editPartyDrawing(roomId: string, token: string, edit: PartyDrawingEdit) {
+  const path = `/${encodeURIComponent(roomId)}/drawings`;
+  if (edit.type === "add") {
+    return partyRequest<PartyDrawing[]>(path, token, "POST", {
+      map_id: edit.map_id,
+      floor_id: edit.floor_id,
+      strokes: [edit.stroke],
+    });
+  }
+  const target = edit.type === "undo" ? `${path}/${encodeURIComponent(edit.id)}` : path;
+  return partyRequest<{ id: string }>(target, token, "DELETE");
+}
 
 export function partyMapQueryOptions(normalizedName: string) {
   return queryOptions({

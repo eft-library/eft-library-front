@@ -1,6 +1,7 @@
 "use client";
 
-import { ModalDialog } from "@/components/ui/modal-dialog";
+import { DrawingToolbar } from "./drawing-toolbar";
+import { useMapDrawing } from "./use-map-drawing";
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,10 +25,8 @@ import {
   Clock3,
   BusFront,
   Download,
-  Eraser,
   Eye,
   EyeOff,
-  Hand,
   Leaf,
   Lock,
   LocateFixed,
@@ -38,11 +37,9 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Pencil,
-  RotateCcw,
   RotateCw,
   Search,
   Settings2,
-  Trash2,
   Unlock,
   type LucideIcon,
 } from "lucide-react";
@@ -76,7 +73,6 @@ import type {
 import type { QuestCompletionGraphNode } from "@/types/api/quest";
 import type {
   LiveMapCanvasMarker,
-  LiveMapDrawingMode,
   LiveMapPopupImage,
 } from "./live-map-canvas";
 import { useLiveMapPanel } from "./live-map-panel-state";
@@ -538,14 +534,14 @@ export function LiveMapClientPage({
   const [isMapRotating, setIsMapRotating] = useState(false);
   const rotationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hasLoadedPreferences, setHasLoadedPreferences] = useState(false);
-  const [isDrawingToolbarOpen, setIsDrawingToolbarOpen] = useState(false);
-  const [isClearDrawingConfirmOpen, setIsClearDrawingConfirmOpen] =
-    useState(false);
+  const {
+    open: isDrawingToolbarOpen,
+    setOpen: setIsDrawingToolbarOpen,
+    activePanel,
+  } = useLiveMapPanel("drawing");
+  const isSocialPanelOpen = activePanel === "party" || activePanel === "recruitment";
   const { open: isViewSettingsOpen, setOpen: setIsViewSettingsOpen } = useLiveMapPanel("view-settings");
   const mapToolbarRef = useRef<HTMLDivElement | null>(null);
-  const [drawingMode, setDrawingMode] = useState<LiveMapDrawingMode>("hand");
-  const [undoDrawingRequest, setUndoDrawingRequest] = useState(0);
-  const [clearDrawingRequest, setClearDrawingRequest] = useState(0);
   const [panel, setPanel] = useState<PanelState | null>(null);
   const [questDetailCache, setQuestDetailCache] = useState(() => new Map<string, LiveMapQuestInfo>());
   const [imagePopup, setImagePopup] = useState<LiveMapPopupImage | null>(null);
@@ -669,7 +665,10 @@ export function LiveMapClientPage({
     };
   }, []);
 
-  useEffect(() => () => setIsViewSettingsOpen(false), [setIsViewSettingsOpen]);
+  useEffect(() => () => {
+    setIsViewSettingsOpen(false);
+    setIsDrawingToolbarOpen(false);
+  }, [setIsViewSettingsOpen, setIsDrawingToolbarOpen]);
 
   useEffect(() => {
     if (!isViewSettingsOpen) {
@@ -699,20 +698,6 @@ export function LiveMapClientPage({
     };
   }, [isViewSettingsOpen, setIsViewSettingsOpen]);
 
-  useEffect(() => {
-    if (!isClearDrawingConfirmOpen) {
-      return;
-    }
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsClearDrawingConfirmOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [isClearDrawingConfirmOpen]);
   const defaultFloor = getDefaultFloor(sortedFloors);
   const defaultFloorId = defaultFloor?.id ?? "";
   const [selectedFloorId, setSelectedFloorId] = useState(() => defaultFloorId);
@@ -743,6 +728,11 @@ export function LiveMapClientPage({
   );
   const selectedFloor =
     sortedFloors.find((floor) => floor.id === selectedFloorId) ?? defaultFloor;
+  const drawing = useMapDrawing(party, selectedFloor);
+  const { mode: drawingMode, setMode: setDrawingMode } = drawing;
+  useEffect(() => {
+    if (!isDrawingToolbarOpen) setDrawingMode("hand");
+  }, [isDrawingToolbarOpen, setDrawingMode]);
   const coordinateInfo = useMemo(() => {
     const bounds = selectedFloor?.map_bounds;
     if (!bounds) return data.coordinate_info;
@@ -2888,7 +2878,7 @@ export function LiveMapClientPage({
 
           <section
             className={cn(
-              "relative isolate min-w-0 flex-1 bg-gray-200 dark:bg-[#15171a]",
+              "relative isolate @container min-w-0 flex-1 bg-gray-200 dark:bg-[#15171a]",
               !areStaticLabelsVisible && "live-map-static-labels-hidden",
               isEyeComfortMode && "live-map-eye-comfort",
             )}
@@ -2898,10 +2888,12 @@ export function LiveMapClientPage({
                 activeFloorId={selectedFloor.id}
                 btrPredictions={btrPredictions}
                 btrRoutes={visibleBtrRoutes}
-                clearDrawingRequest={clearDrawingRequest}
                 closePopupRequest={closeMarkerPopupRequest}
                 coordinateInfo={coordinateInfo}
                 drawingMode={drawingMode}
+                drawingScope={drawing.scope}
+                drawingStrokes={drawing.strokes}
+                onDrawingStroke={drawing.add}
                 focusedMarkerId={focusedMarkerId}
                 focusRequestKey={focusRequestKey}
                 focusTarget={focusTarget}
@@ -2947,7 +2939,6 @@ export function LiveMapClientPage({
                 onMousePositionChange={setMousePosition}
                 onFocusedMarkerClose={clearFocusedMarker}
                 onPopupImageClick={openImagePopup}
-                undoDrawingRequest={undoDrawingRequest}
               />
             ) : (
               <div className="flex h-full items-center justify-center p-6 text-center text-sm text-gray-500 dark:text-gray-400">
@@ -3409,8 +3400,10 @@ export function LiveMapClientPage({
             <div
               ref={mapToolbarRef}
               className={cn(
-                "absolute top-3 z-[1000] flex items-center gap-2",
-                "right-[13.75rem]",
+                "absolute z-[1000] flex items-center gap-2",
+                isSocialPanelOpen ? "left-14 top-3" : "left-16 top-14",
+                "@min-[32rem]:left-auto @min-[32rem]:right-[13.75rem] @min-[32rem]:top-3",
+                isSocialPanelOpen && "@max-[32rem]:[&>button:not([data-drawing-toggle])]:hidden",
               )}
             >
               <button
@@ -3434,19 +3427,14 @@ export function LiveMapClientPage({
 
               <button
                 type="button"
+                data-drawing-toggle
                 aria-expanded={isDrawingToolbarOpen}
                 aria-label={copy.drawingTools}
                 title={copy.drawingTools}
                 onClick={() => {
                   setIsBtrPanelCollapsed(true);
-                  setIsViewSettingsOpen(false);
-                  setIsDrawingToolbarOpen((value) => {
-                    if (value) {
-                      setDrawingMode("hand");
-                    }
-
-                    return !value;
-                  });
+                  party.setPlacing(false);
+                  setIsDrawingToolbarOpen(!isDrawingToolbarOpen);
                 }}
                 className={cn(
                   "inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs font-black shadow-lg backdrop-blur transition focus:outline-none focus:ring-2 focus:ring-orange-400",
@@ -3456,6 +3444,9 @@ export function LiveMapClientPage({
                 )}
               >
                 <Pencil className="h-4 w-4" />
+                {!isDrawingToolbarOpen && (drawing.failed || drawing.limit || drawing.personal.remote || drawing.personal.status === "failed") && (
+                  <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-red-500 ring-2 ring-surface" />
+                )}
                 <span className="hidden 2xl:inline">{copy.drawing}</span>
               </button>
 
@@ -3467,8 +3458,6 @@ export function LiveMapClientPage({
                 title={copy.viewSettings}
                 onClick={() => {
                   setIsBtrPanelCollapsed(true);
-                  setIsDrawingToolbarOpen(false);
-                  setDrawingMode("hand");
                   setIsViewSettingsOpen(!isViewSettingsOpen);
                 }}
                 className={cn(
@@ -3486,7 +3475,7 @@ export function LiveMapClientPage({
                 <div
                   role="menu"
                   aria-label={copy.viewSettings}
-                  className="absolute right-0 top-11 max-h-[calc(100dvh-9rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/95"
+                  className="absolute left-0 top-11 max-h-[calc(100dvh-9rem)] w-80 max-w-[calc(100cqw-5rem)] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur @min-[32rem]:left-auto @min-[32rem]:right-0 dark:border-[#3a3d41] dark:bg-[#1f2124]/95"
                 >
                   <ViewSettingButton
                     checked={keepScreenAwake}
@@ -3609,133 +3598,10 @@ export function LiveMapClientPage({
                 </div>
               ) : null}
 
-              {isDrawingToolbarOpen ? (
-                <div className="absolute right-0 top-11 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white/95 p-2 shadow-xl backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/95">
-                  <button
-                    type="button"
-                    aria-label={copy.panMap}
-                    title={copy.panMap}
-                    onClick={() => setDrawingMode("hand")}
-                    className={cn(
-                      "inline-flex h-8 w-8 items-center justify-center rounded-md border transition focus:outline-none focus:ring-2 focus:ring-orange-400",
-                      drawingMode === "hand"
-                        ? "border-orange-400 bg-orange-500 text-white dark:text-[#1e2124]"
-                        : "border-gray-200 text-gray-600 hover:text-orange-500 dark:border-[#3a3d41] dark:text-gray-200",
-                    )}
-                  >
-                    <Hand className="h-4 w-4" />
-                  </button>
-                  {(["red", "blue"] as const).map((colorMode) => (
-                    <button
-                      key={colorMode}
-                      type="button"
-                      aria-label={
-                        colorMode === "red" ? copy.redPen : copy.bluePen
-                      }
-                      title={colorMode === "red" ? copy.redPen : copy.bluePen}
-                      onClick={() => setDrawingMode(colorMode)}
-                      className={cn(
-                        "inline-flex h-8 w-8 items-center justify-center rounded-md border transition focus:outline-none focus:ring-2 focus:ring-orange-400",
-                        drawingMode === colorMode
-                          ? "border-white ring-2 ring-gray-700 dark:ring-white"
-                          : "border-gray-200 dark:border-[#3a3d41]",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "h-4 w-4 rounded-full",
-                          colorMode === "red" ? "bg-red-500" : "bg-blue-500",
-                        )}
-                      />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    aria-label={copy.eraser}
-                    title={copy.eraser}
-                    onClick={() => setDrawingMode("erase")}
-                    className={cn(
-                      "inline-flex h-8 w-8 items-center justify-center rounded-md border transition focus:outline-none focus:ring-2 focus:ring-orange-400",
-                      drawingMode === "erase"
-                        ? "border-orange-400 bg-orange-500 text-white dark:text-[#1e2124]"
-                        : "border-gray-200 text-gray-600 hover:text-orange-500 dark:border-[#3a3d41] dark:text-gray-200",
-                    )}
-                  >
-                    <Eraser className="h-4 w-4" />
-                  </button>
-                  <span className="mx-0.5 h-6 w-px bg-gray-200 dark:bg-[#3a3d41]" />
-                  <button
-                    type="button"
-                    aria-label={copy.undoDrawing}
-                    title={copy.undoDrawing}
-                    onClick={() => setUndoDrawingRequest((value) => value + 1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 text-gray-600 transition hover:text-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-[#3a3d41] dark:text-gray-200"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={copy.clearDrawing}
-                    title={copy.clearDrawing}
-                    onClick={() => setIsClearDrawingConfirmOpen(true)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 text-gray-600 transition hover:border-red-300 hover:text-red-500 focus:outline-none focus:ring-2 focus:ring-red-400 dark:border-[#3a3d41] dark:text-gray-200"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : null}
+              {isDrawingToolbarOpen && selectedFloor && (
+                <DrawingToolbar key={drawing.scope} drawing={drawing} floor={selectedFloor} locale={locale} />
+              )}
             </div>
-
-            {isClearDrawingConfirmOpen ? (
-              <ModalDialog
-                label={copy.clearDrawing}
-                role="alertdialog"
-                descriptionId="clear-drawing-dialog-description"
-                onDismiss={() => setIsClearDrawingConfirmOpen(false)}
-                dismissOnBackdrop
-                className="max-w-sm"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400">
-                    <Trash2 className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2
-                      id="clear-drawing-dialog-title"
-                      className="font-black text-gray-900 dark:text-white"
-                    >
-                      {copy.clearDrawing}
-                    </h2>
-                    <p
-                      id="clear-drawing-dialog-description"
-                      className="mt-1.5 text-sm leading-6 text-gray-600 dark:text-gray-300"
-                    >
-                      {copy.clearDrawingConfirm}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-5 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    autoFocus
-                    onClick={() => setIsClearDrawingConfirmOpen(false)}
-                    className="h-9 rounded-md border border-gray-200 px-4 text-sm font-bold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-[#3a3d41] dark:text-gray-200 dark:hover:bg-[#2a2d31]"
-                  >
-                    {copy.cancel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClearDrawingRequest((value) => value + 1);
-                      setIsClearDrawingConfirmOpen(false);
-                    }}
-                    className="h-9 rounded-md bg-red-500 px-4 text-sm font-black text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 dark:focus:ring-offset-[#1f2124]"
-                  >
-                    {copy.clearDrawing}
-                  </button>
-                </div>
-              </ModalDialog>
-            ) : null}
 
             <div className="absolute bottom-3 left-3 right-3 grid gap-2 rounded-md border border-gray-200 bg-white/90 p-3 text-xs shadow-lg backdrop-blur dark:border-[#3a3d41] dark:bg-[#1f2124]/90 sm:left-auto sm:right-3 sm:w-80">
               <div className="flex items-center justify-between gap-3">

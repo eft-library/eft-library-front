@@ -21,6 +21,7 @@ import { PartyApiError, partyMapQueryOptions, partyRequest } from "./api";
 import { getApiBaseUrl } from "@/lib/config/app-env";
 import { PartyRealtimeClient, type PartyRealtimeView } from "./realtime-client";
 import { usePartyLocationSharing } from "./use-party-location-sharing";
+import { usePartyDrawing } from "./use-party-drawing";
 import type {
   PartyViewMapCommandV3,
   PartyPointCommandV3,
@@ -36,6 +37,7 @@ function usePartySession() {
   const reauthenticationRequired = useAuthRecovery() === "reauthentication-required";
   const account = session?.userInfo?.email ?? session?.user?.email;
   const storageKey = account ? `live-map-party:v3:${account}` : null;
+  const [restoredKey, setRestoredKey] = useState<string | null>(null);
   const [savedRoom, setSavedRoom] = useState<{
     key: string;
     id: string;
@@ -66,6 +68,7 @@ function usePartySession() {
     key: string;
     view: PartyRealtimeView;
   } | null>(null);
+  const [joined, setJoined] = useState<{ key: string; snapshot: PartySnapshotV3 } | null>(null);
   const roomScope = `${storageKey}:${roomId}`;
   const view = realtime?.key === roomScope && token ? realtime.view : undefined;
   useEffect(() => {
@@ -89,6 +92,7 @@ function usePartySession() {
     setPoint(null);
     setEditingId(null);
     setError(null);
+    setRestoredKey(storageKey);
     if (!storageKey) {
       setSavedRoom(null);
       return;
@@ -137,6 +141,7 @@ function usePartySession() {
 
   const rememberRoom = useCallback(
     (id: string | null) => {
+      setJoined(null);
       roomScopeRef.current = `${storageKey}:${id}`;
       setSavedRoom(storageKey && id ? { key: storageKey, id } : null);
       setPlacing(false);
@@ -257,6 +262,7 @@ function usePartySession() {
         }
         if (!roomId) rememberRoom(snapshot.room.id);
         else client?.sync();
+        setJoined({ key: `${storageKey}:${snapshot.room.id}`, snapshot });
       } else {
         client?.sync();
       }
@@ -292,6 +298,13 @@ function usePartySession() {
 
   const snapshot = view?.snapshot;
   const connected = view?.connection === "connected";
+  const syncDrawings = useCallback(() => { clientRef.current?.sync(); }, []);
+  const drawings = usePartyDrawing(
+    roomScope,
+    snapshot ?? (joined?.key === roomScope && token ? joined.snapshot : undefined),
+    token,
+    syncDrawings,
+  );
   clearMarkersRef.current = async (mapId: string) => {
     if (!snapshot || !roomId) return;
     const canDeleteEveryMarker = snapshot.me.role === "owner";
@@ -337,12 +350,15 @@ function usePartySession() {
   });
   return {
     ...locationSharing,
+    ...drawings,
     setViewMap,
     viewMaps: view?.viewMaps ?? EMPTY_VIEW_MAPS,
     enteredPassword:
       roomPassword?.scope === roomScope ? roomPassword.value : null,
     token,
     status,
+    account,
+    roomReady: status !== "loading" && restoredKey === storageKey,
     roomId,
     activateRoom: (id: string) => {
       setError(null);

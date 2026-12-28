@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
-type Panel = "party" | "recruitment" | "view-settings";
+type Panel = "party" | "recruitment" | "view-settings" | "drawing";
 
 const PanelContext = createContext<[Panel | null, Dispatch<SetStateAction<Panel | null>>] | null>(null);
 
@@ -21,5 +21,5 @@ export function useLiveMapPanel(panel: Panel) {
     setActivePanel((current) => open ? panel : current === panel ? null : current);
   }, [panel, setActivePanel]);
 
-  return { open: activePanel === panel, setOpen };
+  return { open: activePanel === panel, setOpen, activePanel };
 }

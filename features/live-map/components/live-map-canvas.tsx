@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import L, {
   Browser,
   CRS,
@@ -20,6 +20,8 @@ import {
   transformMousePosition,
 } from "@/lib/map/leaflet-utils";
 import type { LiveMapCoordinateInfo, LiveMapFloor } from "@/types/api/live-map";
+import type { DrawingStroke } from "@/types/api/live-map-drawing";
+import { drawStrokes } from "./draw-strokes";
 import type { LiveMapLocation } from "./live-map-utils";
 import { attachLiveMapWheelZoom } from "./live-map-wheel-zoom";
 import { getTerminalMarkerSvg, terminalMarkerColors } from "./live-map-terminal-icons";
@@ -32,19 +34,6 @@ type HighlightedMarkerGroup = {
   id: string;
   kind: Exclude<LiveMapMarkerKind, "static">;
 };
-
-interface DrawingPoint {
-  lat: number;
-  lng: number;
-}
-
-interface DrawingStroke {
-  color: string;
-  erase: boolean;
-  points: DrawingPoint[];
-  width: number;
-  zoom: number;
-}
 
 export interface LiveMapCanvasMarker {
   partyTemporary?: "ping" | "position";
@@ -1079,10 +1068,12 @@ export function LiveMapCanvas({
   activeFloorId,
   btrPredictions,
   btrRoutes,
-  clearDrawingRequest,
   closePopupRequest,
   coordinateInfo,
   drawingMode,
+  drawingScope,
+  drawingStrokes,
+  onDrawingStroke,
   floors,
   focusedMarkerId,
   highlightedGroup,
@@ -1102,15 +1093,16 @@ export function LiveMapCanvas({
   onPopupImageClick,
   onMousePositionChange,
   rotation,
-  undoDrawingRequest,
 }: {
   activeFloorId: string;
   btrPredictions: LiveMapBtrPrediction[];
   btrRoutes: LiveMapBtrRouteLayer[];
-  clearDrawingRequest: number;
   closePopupRequest: number;
   coordinateInfo: LiveMapCoordinateInfo;
   drawingMode: LiveMapDrawingMode;
+  drawingScope: string;
+  drawingStrokes: DrawingStroke[];
+  onDrawingStroke: (stroke: DrawingStroke) => void;
   focusedMarkerId?: string | null;
   focusRequestKey?: number;
   focusTarget?: {
@@ -1136,18 +1128,14 @@ export function LiveMapCanvas({
   onPopupImageClick: (image: LiveMapPopupImage) => void;
   onMousePositionChange: (latlng: LatLng) => void;
   rotation: LiveMapRotation;
-  undoDrawingRequest: number;
 }) {
   const containerRef = useRef<LeafletContainerElement | null>(null);
+  const drawingStrokesRef = useRef(drawingStrokes);
   const drawingCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const drawingStrokesRef = useRef<DrawingStroke[]>([]);
-  const drawingStrokesByFloorRef = useRef<Map<string, DrawingStroke[]>>(new Map());
   const currentDrawingStrokeRef = useRef<DrawingStroke | null>(null);
   const lastDrawingClientPointRef = useRef<{ x: number; y: number } | null>(null);
   const redrawDrawingRef = useRef<() => void>(() => undefined);
-  const previousClearDrawingRequestRef = useRef(clearDrawingRequest);
   const previousClosePopupRequestRef = useRef(closePopupRequest);
-  const previousUndoDrawingRequestRef = useRef(undoDrawingRequest);
   const imageOverlayRefs = useRef<LeafletImageOverlay[]>([]);
   const btrStaticLayerRef = useRef<L.LayerGroup | null>(null);
   const btrPredictionLayerRef = useRef<L.LayerGroup | null>(null);
@@ -1188,11 +1176,6 @@ export function LiveMapCanvas({
     floors.find((floor) => floor.id === activeFloorId)?.floor_no !== 1;
   locationRef.current = location;
 
-  const drawingCacheKey = `${mapKey}:${activeFloorId}`;
-  const cacheDrawingStrokes = useCallback(() => {
-    drawingStrokesByFloorRef.current.set(drawingCacheKey, drawingStrokesRef.current);
-  }, [drawingCacheKey]);
-
   redrawDrawingRef.current = () => {
     const canvas = drawingCanvasRef.current;
     const map = mapRef.current;
@@ -1222,45 +1205,14 @@ export function LiveMapCanvas({
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, rect.width, rect.height);
 
-    const drawStroke = (stroke: DrawingStroke) => {
-      if (stroke.points.length === 0) {
-        return;
-      }
-
-      const scale = 2 ** (map.getZoom() - stroke.zoom);
-      const firstPoint = map.latLngToContainerPoint(
-        rotateLatLng(stroke.points[0], coordinateInfo.image_bounds, animatedRotationRef.current),
+    const project = (point: DrawingStroke["points"][number]) =>
+      map.latLngToContainerPoint(
+        rotateLatLng(point, coordinateInfo.image_bounds, animatedRotationRef.current),
       );
-
-      context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      context.lineWidth = Math.max(1, Math.min(48, stroke.width * scale));
-      context.strokeStyle = stroke.color;
-      context.beginPath();
-      context.moveTo(firstPoint.x, firstPoint.y);
-
-      if (stroke.points.length === 1) {
-        context.lineTo(firstPoint.x + 0.5, firstPoint.y + 0.5);
-      } else {
-        stroke.points.slice(1).forEach((point) => {
-          const canvasPoint = map.latLngToContainerPoint(
-            rotateLatLng(point, coordinateInfo.image_bounds, animatedRotationRef.current),
-          );
-          context.lineTo(canvasPoint.x, canvasPoint.y);
-        });
-      }
-
-      context.stroke();
-    };
-
-    drawingStrokesRef.current.forEach(drawStroke);
-
+    drawStrokes(context, drawingStrokes, project, map.getZoom());
     if (currentDrawingStrokeRef.current) {
-      drawStroke(currentDrawingStrokeRef.current);
+      drawStrokes(context, [currentDrawingStrokeRef.current], project, map.getZoom());
     }
-
-    context.globalCompositeOperation = "source-over";
   };
 
   useEffect(() => {
@@ -1372,12 +1324,15 @@ export function LiveMapCanvas({
     };
   }, [btrPredictions, btrRoutes, coordinateInfo, isBtrFloorDimmed, mapKey, mapRevision, rotation]);
 
-  useEffect(() => {
-    drawingStrokesRef.current = drawingStrokesByFloorRef.current.get(drawingCacheKey) ?? [];
+  useLayoutEffect(() => {
     currentDrawingStrokeRef.current = null;
-    const frame = window.requestAnimationFrame(() => redrawDrawingRef.current());
-    return () => window.cancelAnimationFrame(frame);
-  }, [drawingCacheKey]);
+    lastDrawingClientPointRef.current = null;
+  }, [drawingScope, drawingMode]);
+
+  useLayoutEffect(() => {
+    drawingStrokesRef.current = drawingStrokes;
+    redrawDrawingRef.current();
+  }, [drawingScope, drawingMode, drawingStrokes]);
 
   useEffect(() => {
     const canvas = drawingCanvasRef.current;
@@ -1391,29 +1346,6 @@ export function LiveMapCanvas({
 
     return () => resizeObserver.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (previousUndoDrawingRequestRef.current === undoDrawingRequest) {
-      return;
-    }
-
-    previousUndoDrawingRequestRef.current = undoDrawingRequest;
-    drawingStrokesRef.current.pop();
-    cacheDrawingStrokes();
-    redrawDrawingRef.current();
-  }, [cacheDrawingStrokes, undoDrawingRequest]);
-
-  useEffect(() => {
-    if (previousClearDrawingRequestRef.current === clearDrawingRequest) {
-      return;
-    }
-
-    previousClearDrawingRequestRef.current = clearDrawingRequest;
-    drawingStrokesRef.current = [];
-    currentDrawingStrokeRef.current = null;
-    cacheDrawingStrokes();
-    redrawDrawingRef.current();
-  }, [cacheDrawingStrokes, clearDrawingRequest]);
 
   function getDrawingPoint(event: ReactPointerEvent<HTMLCanvasElement>) {
     const map = mapRef.current;
@@ -1435,7 +1367,7 @@ export function LiveMapCanvas({
   }
 
   function handleDrawingPointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
-    if (drawingMode === "hand" || !mapRef.current) {
+    if (!event.isPrimary || event.button !== 0 || drawingMode === "hand" || !mapRef.current) {
       return;
     }
 
@@ -1454,6 +1386,7 @@ export function LiveMapCanvas({
     };
     lastDrawingClientPointRef.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
+    redrawDrawingRef.current();
     event.preventDefault();
   }
 
@@ -1461,7 +1394,7 @@ export function LiveMapCanvas({
     const stroke = currentDrawingStrokeRef.current;
     const lastPoint = lastDrawingClientPointRef.current;
 
-    if (!stroke || !lastPoint) {
+    if (!event.isPrimary || !stroke || !lastPoint) {
       return;
     }
 
@@ -1484,11 +1417,11 @@ export function LiveMapCanvas({
   function finishDrawingStroke(event: ReactPointerEvent<HTMLCanvasElement>) {
     const stroke = currentDrawingStrokeRef.current;
 
-    if (!stroke) {
+    if (!event.isPrimary || !stroke) {
       return;
     }
 
-    drawingStrokesRef.current.push(stroke);
+    onDrawingStroke(stroke);
     currentDrawingStrokeRef.current = null;
     lastDrawingClientPointRef.current = null;
 
@@ -1496,7 +1429,6 @@ export function LiveMapCanvas({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
-    cacheDrawingStrokes();
     redrawDrawingRef.current();
     event.preventDefault();
   }

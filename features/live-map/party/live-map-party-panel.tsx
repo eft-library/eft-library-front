@@ -606,9 +606,9 @@ export function LiveMapPartyPanel({
                       confirmAction(
                         "leave",
                         t(
-                          "파티에서 나갈까요? 마지막 참여자라면 방이 종료됩니다.",
-                          "Leave the party? The room closes if you are the last member.",
-                          "退出しますか？最後の参加者の場合は部屋が終了します。",
+                          "파티에서 나갈까요? 마지막 참여자라면 방이 종료되고 공유 그림이 모두 삭제됩니다.",
+                          "Leave the party? If you are the last member, the room closes and all shared drawings are deleted.",
+                          "退出しますか？最後の参加者の場合は部屋が終了し、共有描画がすべて削除されます。",
                         ),
                         `/${party.roomId}/leave`,
                         "POST",
@@ -635,9 +635,9 @@ export function LiveMapPartyPanel({
                         confirmAction(
                           "close",
                           t(
-                            "모든 참여자의 파티를 종료할까요? 되돌릴 수 없습니다.",
-                            "Close this room for everyone? This cannot be undone.",
-                            "全員のパーティーを終了しますか？元に戻せません。",
+                            "모든 참여자의 파티를 종료할까요? 모든 지도와 층의 공유 그림도 삭제되며 되돌릴 수 없습니다.",
+                            "Close this room for everyone? All shared drawings on every map and floor will be deleted. This cannot be undone.",
+                            "全員のパーティーを終了しますか？全マップ・全階の共有描画が削除され、元に戻せません。",
                           ),
                           `/${party.roomId}`,
                           "DELETE",

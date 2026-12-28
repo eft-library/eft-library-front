@@ -107,6 +107,10 @@ export function getLiveMapRaidDurationEndpoint(normalizedName: string) {
   return `/api/live-map/v3/raid-duration/${normalizedName}`;
 }
 
+export function getLiveMapDrawingEndpoint(mapId: string, floorId: string) {
+  return `/api/live-map/v3/drawings/${encodeURIComponent(mapId)}/${encodeURIComponent(floorId)}`;
+}
+
 export function getLiveMapQuestDetailEndpoint(questIdOrNormalizedName: string) {
   return `/api/live-map/v3/quest/${questIdOrNormalizedName}`;
 }

@@ -1,3 +1,5 @@
+import type { PartyDrawing } from "./live-map-drawing";
+
 // Derived from the deployed FastAPI V3 OpenAPI contract.
 export interface PartyRoomResponseV3 {
   id: string;
@@ -39,6 +41,7 @@ export interface PartySnapshotV3 {
   me: PartyMemberResponseV3;
   members: PartyMemberResponseV3[];
   markers: PartyMarkerResponseV3[];
+  drawings: PartyDrawing[];
 }
 
 export interface PartyRoomListV3 {
