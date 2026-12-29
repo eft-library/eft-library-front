@@ -8,7 +8,9 @@ export async function getMapOfTarkovDetail(normalizedName: string) {
   "use cache";
   cacheLife("days");
 
+  // Cache the validated result above, since HTTP 200 can also carry a FAIL envelope.
   return apiGet<MapOfTarkovDetailResponse>(getMapOfTarkovDetailEndpoint(normalizedName), {
-    revalidate: 60 * 60 * 24,
+    cache: "no-store",
+    revalidate: 0,
   });
 }

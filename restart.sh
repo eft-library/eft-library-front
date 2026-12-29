@@ -29,8 +29,8 @@ stop_server() {
   $SLEEP 1
 }
 
-# 애플리케이션 빌드 및 시작 함수
-start_server() {
+# 서버 실행 준비
+prepare_server() {
   echo "앱 디렉토리로 이동: $APP_DIR"
   cd "$APP_DIR" || { echo "디렉토리 이동 실패"; exit 1; }
 
@@ -40,7 +40,10 @@ start_server() {
   fi
 
   mkdir -p "$APP_DIR/log_history" || { echo "로그 디렉토리 생성 실패"; exit 1; }
+}
 
+# 애플리케이션 빌드
+build_server() {
   # Keep the previous output until a new build has completed successfully.
   # A killed/failed build must not be followed by `next start` or a version bump.
   backup_dir=""
@@ -83,7 +86,9 @@ start_server() {
   if [ -n "$backup_dir" ]; then
     rm -rf "$backup_dir"
   fi
+}
 
+start_server() {
   echo "Next.js 서버를 포트 $PORT에서 시작합니다."
   # 각 줄을 해당 날짜의 파일에 추가하므로 자정 이후에도 자동으로 분리됩니다.
   # LOG_TZ로 시간대 변경 가능 (기본: Asia/Seoul).
@@ -100,17 +105,30 @@ start_server() {
 # 실행 분기
 case "$ACTION" in
   start)
+    prepare_server
+    build_server
     start_server
     ;;
   stop)
     stop_server
     ;;
   restart)
+    prepare_server
+    stop_server
+    build_server
+    start_server
+    ;;
+  restart-only)
+    prepare_server
+    if [ ! -s "$APP_DIR/.next/BUILD_ID" ]; then
+      echo "기존 빌드가 없습니다. 서버를 중지하지 않고 종료합니다." >&2
+      exit 1
+    fi
     stop_server
     start_server
     ;;
   *)
-    echo "사용법: $0 {start|stop|restart} [포트번호]"
+    echo "사용법: $0 {start|stop|restart|restart-only} [포트번호]"
     exit 1
     ;;
 esac
