@@ -10,6 +10,7 @@ export function transformMousePosition(
   switch (mapId.toLowerCase()) {
     case "the-lab":
     case "the-labyrinth":
+    case "end-of-the-line":
       return { lat: latlng.lng, lng: -latlng.lat };
     case "factory":
       return { lat: -latlng.lng, lng: latlng.lat };
@@ -27,6 +28,7 @@ export function getPlayerMarkerPosition(
       return [coord.x, -coord.y];
     case "the-lab":
     case "the-labyrinth":
+    case "end-of-the-line":
       return [-coord.x, coord.y];
     default:
       return [-coord.y, -coord.x];
@@ -37,6 +39,7 @@ export function getPlayerMarkerYaw(mapId: string, yaw: number) {
   switch (mapId.toLowerCase()) {
     case "the-lab":
     case "the-labyrinth":
+    case "end-of-the-line":
       return (yaw + 90) % 360;
     case "factory":
       return (yaw + 270) % 360;

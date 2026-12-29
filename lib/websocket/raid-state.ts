@@ -2,7 +2,7 @@ import type { RaidState } from "@/store/ws-store";
 
 const supportedMaps = new Set([
   "customs", "woods", "shoreline", "factory", "interchange", "the-lab",
-  "the-labyrinth", "lighthouse", "reserve", "streets-of-tarkov", "terminal", "ground-zero", "icebreaker",
+  "the-labyrinth", "lighthouse", "reserve", "streets-of-tarkov", "terminal", "ground-zero", "icebreaker", "end-of-the-line",
 ]);
 
 function utcTime(value: unknown): number | null {
