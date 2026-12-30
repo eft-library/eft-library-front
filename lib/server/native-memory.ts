@@ -40,15 +40,20 @@ function parseSmapsRollup(text: string) {
 export function createNativeMemoryMonitor() {
   if (process.platform !== "linux") return;
 
+  const allocator = process.env.LD_PRELOAD?.split(/[:\s]+/).includes("/lib64/libjemalloc.so.2")
+    ? "jemalloc"
+    : "glibc";
   let mallocInfo: (() => string) | undefined;
-  try {
-    // Load the host's binary at runtime, outside the Next.js bundle.
-    const addon: { exports: unknown } = { exports: {} };
-    process.dlopen(addon, join(process.cwd(), "build/malloc-info.node"));
-    if (typeof addon.exports !== "function") throw new Error("Invalid malloc_info module");
-    mallocInfo = addon.exports as () => string;
-  } catch (error) {
-    console.warn("[next-memory] malloc_info unavailable", error);
+  if (allocator === "glibc") {
+    try {
+      // Load the host's binary at runtime, outside the Next.js bundle.
+      const addon: { exports: unknown } = { exports: {} };
+      process.dlopen(addon, join(process.cwd(), "build/malloc-info.node"));
+      if (typeof addon.exports !== "function") throw new Error("Invalid malloc_info module");
+      mallocInfo = addon.exports as () => string;
+    } catch (error) {
+      console.warn("[next-memory] malloc_info unavailable", error);
+    }
   }
 
   return async function sampleNativeMemory() {
@@ -64,6 +69,6 @@ export function createNativeMemoryMonitor() {
     } catch (error) {
       console.warn("[next-memory] smaps_rollup unavailable", error);
     }
-    return { glibc, smaps };
+    return { allocator, glibc, smaps };
   };
 }

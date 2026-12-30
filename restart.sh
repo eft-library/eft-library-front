@@ -89,7 +89,14 @@ build_server() {
 }
 
 start_server() {
-  if [ "$(uname -s)" = Linux ] && [ "${EFT_MEMORY_LOG:-1}" != 0 ]; then
+  local -a allocator_env=(MALLOC_ARENA_MAX=2)
+  if [ "$(uname -s)" = Linux ] && [ "${EFT_ALLOCATOR:-}" != glibc ] && [ -r /lib64/libjemalloc.so.2 ]; then
+    allocator_env=(
+      LD_PRELOAD=/lib64/libjemalloc.so.2
+      MALLOC_CONF=background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0
+    )
+    echo "jemalloc으로 서버를 시작합니다."
+  elif [ "$(uname -s)" = Linux ] && [ "${EFT_MEMORY_LOG:-1}" != 0 ]; then
     if [ -f build/malloc-info.node ] && ! command -v cc >/dev/null 2>&1; then
       echo "사전 빌드된 malloc_info 모듈을 사용합니다."
     elif ! bash script/build-malloc-info.sh; then
@@ -102,12 +109,12 @@ start_server() {
   # LOG_TZ로 시간대 변경 가능 (기본: Asia/Seoul).
   $NOHUP bash -c '
     export TZ="$4"
-    MALLOC_ARENA_MAX=2 PORT="$1" "$2" --dir "$3" start 2>&1 |
+    env "${@:5}" PORT="$1" "$2" --dir "$3" start 2>&1 |
       while IFS= read -r line || [ -n "$line" ]; do
         timestamp=$(date "+%Y-%m-%d %H:%M:%S %z")
         printf "[%s] %s\n" "$timestamp" "$line" >> "$3/log_history/${timestamp%% *}.log"
       done
-  ' _ "$PORT" "$PNPM" "$APP_DIR" "$LOG_TZ" >> "$APP_DIR/log_history/$(TZ="$LOG_TZ" date +%Y-%m-%d).log" 2>&1 < /dev/null &
+  ' _ "$PORT" "$PNPM" "$APP_DIR" "$LOG_TZ" "${allocator_env[@]}" >> "$APP_DIR/log_history/$(TZ="$LOG_TZ" date +%Y-%m-%d).log" 2>&1 < /dev/null &
 }
 
 # 실행 분기

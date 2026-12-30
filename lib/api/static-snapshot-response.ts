@@ -1,4 +1,4 @@
-import { readFile, realpath } from "node:fs/promises";
+import { open, realpath, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 
 function errorResponse(status: number) {
@@ -21,6 +21,7 @@ export async function serveStaticSnapshot(
 ) {
   const relativePath = segments.join("/");
   if (!allowedPath.test(relativePath)) return errorResponse(404);
+  let file: FileHandle | undefined;
   try {
     // Resolve links as well as path segments: only files inside this domain's
     // public directory may be served, even when public itself is a mounted link.
@@ -29,8 +30,9 @@ export async function serveStaticSnapshot(
       : await realpath(path.join(process.cwd(), "public/static/trader/v3"));
     const filename = await realpath(path.join(root, relativePath));
     if (!filename.startsWith(`${root}${path.sep}`)) return errorResponse(404);
-    const json = await readFile(filename, "utf8");
-    return new Response(json, {
+    file = await open(filename, "r");
+    const body = file.readableWebStream({ autoClose: true });
+    return new Response(body as BodyInit, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control":
@@ -41,6 +43,7 @@ export async function serveStaticSnapshot(
       },
     });
   } catch (error) {
+    await file?.close().catch(() => {});
     const code =
       error && typeof error === "object" && "code" in error
         ? error.code

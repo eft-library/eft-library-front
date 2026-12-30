@@ -1,6 +1,6 @@
 import { subscribe } from "node:diagnostics_channel";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { constants, PerformanceObserver } from "node:perf_hooks";
+import { constants, monitorEventLoopDelay, PerformanceObserver } from "node:perf_hooks";
 import { createNativeMemoryMonitor } from "./native-memory";
 
 const INTERVAL_MS = 5 * 60 * 1000;
@@ -46,6 +46,8 @@ export function startMemoryMonitor() {
   observer.observe({ entryTypes: ["gc"] });
 
   const sampleNativeMemory = createNativeMemoryMonitor();
+  const eventLoopDelay = monitorEventLoopDelay({ resolution: 20 });
+  eventLoopDelay.enable();
 
   async function report() {
     const sample = {
@@ -53,10 +55,12 @@ export function startMemoryMonitor() {
       uptimeSeconds: Math.round(process.uptime()),
       ...process.memoryUsage(),
       peakRss: process.resourceUsage().maxRSS * 1024,
+      eventLoopP99Ms: eventLoopDelay.count ? eventLoopDelay.percentile(99) / 1e6 : null,
       majorGcCount,
       heapUsedAfterMajorGc,
       traffic: structuredClone(traffic),
     };
+    eventLoopDelay.reset();
     majorGcCount = 0;
     heapUsedAfterMajorGc = null;
     for (const group of Object.values(traffic)) {
