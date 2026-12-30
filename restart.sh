@@ -90,7 +90,9 @@ build_server() {
 
 start_server() {
   if [ "$(uname -s)" = Linux ] && [ "${EFT_MEMORY_LOG:-1}" != 0 ]; then
-    if ! bash script/build-malloc-info.sh; then
+    if [ -f build/malloc-info.node ] && ! command -v cc >/dev/null 2>&1; then
+      echo "사전 빌드된 malloc_info 모듈을 사용합니다."
+    elif ! bash script/build-malloc-info.sh; then
       echo "malloc_info 모듈 빌드 실패. 기존 모듈이 없으면 smaps_rollup만 추가로 기록합니다." >&2
     fi
   fi
