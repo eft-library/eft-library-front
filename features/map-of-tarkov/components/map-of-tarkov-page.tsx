@@ -1,12 +1,12 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Check,
-  ChevronDown,
   ChevronRight,
   ExternalLink,
   Map,
@@ -288,20 +288,16 @@ function SelectorField({
         {icon}
         {label}
       </span>
-      <span className="relative">
-        <select
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-full appearance-none rounded-md border border-gray-200 bg-white px-3 pr-9 text-sm font-semibold outline-none transition hover:border-orange-300 focus:border-orange-400 dark:border-gray-700 dark:bg-[#1e2124] dark:text-white"
-        >
-          {entries.map((entry) => (
-            <option key={entry.normalized_name} value={entry.normalized_name}>
-              {getLocalizedName(entry as unknown as Record<string, unknown>, locale)}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-      </span>
+      <SelectMenu
+        label={label}
+        value={value}
+        onChange={onChange}
+        options={entries.map((entry) => ({
+          value: entry.normalized_name,
+          label: getLocalizedName(entry as unknown as Record<string, unknown>, locale),
+        }))}
+        className="w-full"
+      />
     </label>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import {
   cloneElement,
   useId,
@@ -257,7 +258,7 @@ export function PartyMarkerForm({
   // Keep the editing version stable while WebSocket snapshots arrive.
   const [initial] = useState(marker);
   const position = party.point ?? marker;
-  const [floorId, setFloorId] = useState(position?.floor_id ?? "");
+  const [floorId, setFloorId] = useState(position?.floor_id ?? floors[0]?.id ?? "");
   const [x, setX] = useState(String(position?.x ?? 0));
   const [z, setZ] = useState(String(position?.z ?? 0));
   const [label, setLabel] = useState(marker?.label ?? "");
@@ -312,36 +313,33 @@ export function PartyMarkerForm({
         </PartyField>
         <div className="grid grid-cols-2 gap-2">
           <PartyField label={t("종류", "Type", "種類")}>
-            <select
-              className={partyInput}
+            <SelectMenu
+              size="sm"
+              label={t("종류", "Type", "種類")}
               value={type}
-              onChange={(e) => {
-                setType(e.target.value as PartyMarkerCreateV3["marker_type"]);
+              onChange={(value) => {
+                setType(value as PartyMarkerCreateV3["marker_type"]);
                 party.setError(null);
               }}
-            >
-              <option value="normal">{t("일반", "Normal", "通常")}</option>
-              <option value="danger">{t("위험", "Danger", "危険")}</option>
-              <option value="rally">{t("집결", "Rally", "集合")}</option>
-              <option value="target">{t("목표", "Target", "目標")}</option>
-            </select>
+              options={[
+                { value: "normal", label: t("일반", "Normal", "通常") },
+                { value: "danger", label: t("위험", "Danger", "危険") },
+                { value: "rally", label: t("집결", "Rally", "集合") },
+                { value: "target", label: t("목표", "Target", "目標") },
+              ]}
+            />
           </PartyField>
           <PartyField label={t("층", "Floor", "階")}>
-            <select
-              className={partyInput}
+            <SelectMenu
+              size="sm"
+              label={t("층", "Floor", "階")}
               value={floorId}
-              onChange={(e) => {
-                setFloorId(e.target.value);
+              onChange={(value) => {
+                setFloorId(value);
                 party.setError(null);
               }}
-              required
-            >
-              {floors.map((f) => (
-                <option value={f.id} key={f.id}>
-                  {f[`name_${locale}`] ?? f.floor_no}
-                </option>
-              ))}
-            </select>
+              options={floors.map((f) => ({ value: f.id, label: String(f[`name_${locale}`] ?? f.floor_no) }))}
+            />
           </PartyField>
         </div>
         <div className="grid grid-cols-2 gap-2">

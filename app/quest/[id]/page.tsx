@@ -16,7 +16,7 @@ export async function generateMetadata({
     const trader =
       data.trader_list.find((entry) => entry.normalized_name === id) ??
       data.quest_list.find((entry) => entry.trader)?.trader;
-    const name = trader?.name_ko || trader?.name_en || id;
+    const name = trader?.name_ko || trader?.name_en || (id === "event" ? "이벤트" : id);
 
     return createPageMetadata({
       title: `타르코프 퀘스트 ${name}`,

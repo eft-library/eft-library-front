@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { DrawingToolbar } from "./drawing-toolbar";
 import { useMapDrawing } from "./use-map-drawing";
 
@@ -508,7 +509,6 @@ export function LiveMapClientPage({
   const [location, setLocation] = useState<LiveMapLocation | null>(null);
   const [mousePosition, setMousePosition] = useState<LatLng | null>(null);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [isMapSelectorOpen, setIsMapSelectorOpen] = useState(false);
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
   const [mobileSidebar, setMobileSidebar] = useState<"left" | "right" | null>(
@@ -2726,61 +2726,20 @@ export function LiveMapClientPage({
               )}
             >
               <PanelBlock>
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setIsMapSelectorOpen((value) => !value)}
-                    className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 text-left text-sm font-bold text-gray-800 hover:border-orange-300 hover:text-orange-500 dark:border-[#3a3d41] dark:bg-[#2a2d31] dark:text-gray-200"
-                  >
-                    <span className="truncate">
-                      {selectedMap
-                        ? localizedName(
-                            selectedMap as unknown as Record<string, unknown>,
-                            locale,
-                          )
-                        : copy.map}
-                    </span>
-                    <ChevronDown
-                      className={cn(
-                        "h-4 w-4 shrink-0 text-orange-500",
-                        isMapSelectorOpen ? "rotate-180" : "",
-                      )}
-                    />
-                  </button>
-                  {isMapSelectorOpen ? (
-                    <div className="absolute left-0 right-0 top-10 z-[500] max-h-72 overflow-y-auto rounded-md border border-gray-200 bg-white p-1 shadow-xl dark:border-[#3a3d41] dark:bg-[#1f2124]">
-                      {data.map_selector.map((entry) => {
-                        const isSelected =
-                          entry.normalized_name === normalizedName;
-
-                        return (
-                          <button
-                            key={entry.normalized_name}
-                            type="button"
-                            onClick={() => {
-                              setIsMapSelectorOpen(false);
-                              clearLiveMapSelection();
-                              router.push(`/live-map/${entry.normalized_name}`);
-                            }}
-                            className={cn(
-                              "flex h-8 w-full items-center rounded px-2 text-left text-sm",
-                              isSelected
-                                ? "bg-orange-500 font-black text-white dark:text-[#1e2124]"
-                                : "text-gray-700 hover:bg-gray-100 hover:text-orange-500 dark:text-gray-200 dark:hover:bg-[#2a2d31]",
-                            )}
-                          >
-                            <span className="truncate">
-                              {localizedName(
-                                entry as unknown as Record<string, unknown>,
-                                locale,
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
+                <SelectMenu
+                  size="sm"
+                  label={copy.map}
+                  value={normalizedName}
+                  onChange={(value) => {
+                    clearLiveMapSelection();
+                    router.push(`/live-map/${value}`);
+                  }}
+                  options={data.map_selector.map((entry) => ({
+                    value: entry.normalized_name,
+                    label: localizedName(entry as unknown as Record<string, unknown>, locale),
+                  }))}
+                  className="w-full"
+                />
               </PanelBlock>
 
               <PanelBlock>

@@ -35,6 +35,8 @@ const copyByLocale = {
     kappa: "Kappa",
     searchPlaceholder: "이름을 최소 2글자 입력하세요",
     noResults: "검색 결과가 없습니다.",
+    noEvent: "지금 진행 중인 이벤트가 없습니다.",
+    pastEvents: "지난 이벤트 보기",
     traderLabel: "트레이더",
     searchResults: (trader: string, count: string) => `${trader}에서 ${count}건`,
     searchAll: "로드맵에서 전체 상인 검색",
@@ -49,6 +51,8 @@ const copyByLocale = {
     kappa: "Kappa",
     searchPlaceholder: "Enter at least 2 characters",
     noResults: "No matching quests found.",
+    noEvent: "No event is running right now.",
+    pastEvents: "See past events",
     traderLabel: "Trader",
     searchResults: (trader: string, count: string) => `${count} found for ${trader}`,
     searchAll: "Search all traders in the roadmap",
@@ -63,6 +67,8 @@ const copyByLocale = {
     kappa: "Kappa",
     searchPlaceholder: "2文字以上入力してください",
     noResults: "一致するクエストがありません。",
+    noEvent: "現在開催中のイベントはありません。",
+    pastEvents: "過去のイベントを見る",
     traderLabel: "トレーダー",
     searchResults: (trader: string, count: string) => `${trader}で ${count}件`,
     searchAll: "ロードマップですべてのトレーダーを検索",
@@ -78,6 +84,9 @@ interface ObjectiveRow {
   optional: boolean;
   type: string | null;
 }
+
+/** 진짜 상인이 아니라 이벤트 퀘스트만 모아 보여 주는 칸. 퀘스트는 원래 상인 목록에도 그대로 있음 */
+const EVENT_TRADER_ID = "event";
 
 type QuestListRow = QuestListWithTraderEntry | QuestListEntry;
 
@@ -291,6 +300,21 @@ function matchesQuest(
   );
 }
 
+/** 이벤트 칸에서 우호도 배지 자리에 넣는 진짜 상인. 누르면 그 상인의 퀘스트 목록으로 */
+function QuestTraderBadge({ trader, locale }: { trader: NonNullable<QuestListWithTraderEntry["trader"]>; locale: Locale }) {
+  const name = getLocalizedValue(trader as unknown as Record<string, unknown>, locale, "name", trader.name_en);
+
+  return (
+    <Link
+      href={`/quest/${trader.normalized_name}`}
+      className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-gray-50 py-1 pl-1 pr-2 text-[11px] font-bold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-gray-600 dark:bg-[#20242b] dark:text-gray-200 dark:hover:border-orange-500 dark:hover:text-orange-300"
+    >
+      <Image src={trader.image} alt="" width={20} height={20} className="size-5 rounded-sm object-cover" />
+      {name}
+    </Link>
+  );
+}
+
 export function QuestListPage({
   traderId,
   data,
@@ -305,6 +329,7 @@ export function QuestListPage({
   const deferredQuery = useDeferredValue(query);
   const activeQuery = deferredQuery.trim().length >= 2 ? deferredQuery.trim() : "";
   const selectedTrader = data.trader_list.find((trader) => trader.normalized_name === traderId);
+  const isEventOver = traderId === EVENT_TRADER_ID && data.quest_list.length === 0;
   const searchScope = selectedTrader ? selectedTrader[`name_${locale}`] || selectedTrader.name_en : traderId;
 
   const filteredQuests = useMemo(() => {
@@ -363,6 +388,14 @@ export function QuestListPage({
           </div>
         </section>
 
+        {isEventOver ? (
+          <section className="rounded-lg border border-gray-200 bg-white px-6 py-12 text-center shadow-sm dark:border-[#2a3038] dark:bg-[#181c21]">
+            <p className="font-bold">{copy.noEvent}</p>
+            <Link href="/event" className="mt-3 inline-block rounded-sm text-sm font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-orange-300">
+              {copy.pastEvents}
+            </Link>
+          </section>
+        ) : <>
         <section className="mx-auto w-full max-w-xl">
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -443,7 +476,11 @@ export function QuestListPage({
                         {copy.minLevel}: {quest.min_player_level ?? "-"}
                       </p>
                       <div className="md:flex md:justify-center">
-                        <QuestAffinityBadge affinityType={quest.affinity_type} locale={locale} />
+                        {traderId === EVENT_TRADER_ID && hasHydratedQuest(entry) && entry.trader ? (
+                          <QuestTraderBadge trader={entry.trader} locale={locale} />
+                        ) : (
+                          <QuestAffinityBadge affinityType={quest.affinity_type} locale={locale} />
+                        )}
                       </div>
                     </div>
                   </div>
@@ -520,6 +557,7 @@ export function QuestListPage({
             </div>
           )}
         </section>
+        </>}
       </div>
     </main>
   );

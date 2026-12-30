@@ -17,6 +17,7 @@ import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { apiPost } from "@/lib/api/api-client";
 import { staticJsonGetWithFallback } from "@/lib/api/static-json-client";
 import { priceTopEndpoint } from "@/lib/config/api-endpoints";
+import { getRankCategoryGroup, getRankCategoryName, rankCategoryGroups } from "@/features/rank/categories";
 import { formatPrice } from "@/lib/utils/format-price";
 import { pickLocalizedField } from "@/lib/utils/localized-text";
 import type { Locale } from "@/i18n/config";
@@ -27,126 +28,10 @@ import type {
   PriceTopTier,
 } from "@/types/api/price";
 
-const rankCategoryGroups = [
-  { value: "Ammo", label: "Ammo", categories: ["Rocket"] },
-  {
-    value: "Armored equipment",
-    label: "Armored equipment",
-    categories: ["Armor", "Armor Plate", "Face Cover", "Headwear", "Vis. observ. device"],
-  },
-  {
-    value: "Barter item",
-    label: "Barter item",
-    categories: [
-      "Battery",
-      "Building material",
-      "Electronics",
-      "Household goods",
-      "Jewelry",
-      "Lubricant",
-      "Medical supplies",
-      "Other",
-      "Tool",
-    ],
-  },
-  { value: "Completable", label: "Completable", categories: ["Notes", "Tapes"] },
-  {
-    value: "Compound item",
-    label: "Compound item",
-    categories: ["Common container", "Locking container"],
-  },
-  {
-    value: "Cylinder Magazine",
-    label: "Cylinder Magazine",
-    categories: ["Spring Driven Cylinder"],
-  },
-  {
-    value: "Equipment",
-    label: "Equipment",
-    categories: ["Arm Band", "Armored equipment", "Headphones"],
-  },
-  {
-    value: "Essential mod",
-    label: "Essential mod",
-    categories: ["Barrel", "Handguard", "Pistol grip", "Receiver"],
-  },
-  { value: "Food and drink", label: "Food and drink", categories: ["Drink", "Food"] },
-  {
-    value: "Functional mod",
-    label: "Functional mod",
-    categories: ["Auxiliary Mod", "Bipod", "Comb. tact. device", "Flashlight", "Foregrip", "Gas block"],
-  },
-  {
-    value: "Gear mod",
-    label: "Gear mod",
-    categories: ["Charging handle", "Magazine", "Mount", "Stock", "UBGL"],
-  },
-  { value: "Info", label: "Info", categories: ["Dialog Item"] },
-  {
-    value: "Item",
-    label: "Item",
-    categories: ["Flyer", "Info", "Knife", "Map", "Special item", "Throwable weapon"],
-  },
-  { value: "Key", label: "Key", categories: ["Keycard", "Mechanical Key"] },
-  { value: "Lubricant", label: "Lubricant", categories: ["Fuel"] },
-  { value: "Magazine", label: "Magazine", categories: ["Cylinder Magazine"] },
-  { value: "Meds", label: "Meds", categories: ["Drug", "Medical item", "Medikit", "Stimulant"] },
-  {
-    value: "Muzzle device",
-    label: "Muzzle device",
-    categories: ["Comb. muzzle device", "Flashhider", "Silencer"],
-  },
-  { value: "Quest Item", label: "Quest Item", categories: ["Loot"] },
-  {
-    value: "Searchable item",
-    label: "Searchable item",
-    categories: ["Backpack", "Chest rig", "Port. container", "Random Loot Container"],
-  },
-  {
-    value: "Sights",
-    label: "Sights",
-    categories: ["Assault scope", "Compact reflex sight", "Ironsight", "Reflex sight", "Scope", "Special scope"],
-  },
-  {
-    value: "Special item",
-    label: "Special item",
-    categories: [
-      "Compass",
-      "Cultist Amulet",
-      "Mark of the Unheard",
-      "Multitools",
-      "Planting Kits",
-      "Portable Range Finder",
-      "Radio Transmitter",
-      "Recorder",
-      "Repair Kits",
-    ],
-  },
-  { value: "Special scope", label: "Special scope", categories: ["Night Vision", "Thermal Vision"] },
-  { value: "Stackable item", label: "Stackable item", categories: ["Ammo", "Ammo container", "Money"] },
-  {
-    value: "Weapon",
-    label: "Weapon",
-    categories: [
-      "Assault carbine",
-      "Assault rifle",
-      "Grenade launcher",
-      "Handgun",
-      "Machinegun",
-      "Marksman rifle",
-      "Revolver",
-      "Rocket Launcher",
-      "Shotgun",
-      "SMG",
-      "Sniper rifle",
-    ],
-  },
-] as const;
-
 const defaultRankCategories = [
   "Key",
   "Weapon",
-  "Stackable item",
+  "Ammo",
   "Food and drink",
   "Meds",
 ] as const;
@@ -286,7 +171,7 @@ function getLocalizedItemName(item: PriceTopItem, locale: Locale) {
   );
 }
 
-function matchesSearch(item: PriceTopItem, searchWord: string) {
+function matchesSearch(item: PriceTopItem, searchWord: string, locale: Locale) {
   const keyword = searchWord.trim().toLowerCase();
 
   if (!keyword) {
@@ -299,6 +184,7 @@ function matchesSearch(item: PriceTopItem, searchWord: string) {
     item.name_ja,
     item.normalized_name,
     item.category,
+    getRankCategoryName(item.category, locale),
   ].some((value) => value.toLowerCase().includes(keyword));
 }
 
@@ -321,17 +207,6 @@ export function RankPage({ locale }: { locale: Locale }) {
     const valid = rankCategoryGroups.filter(({ value }) => requested.has(value)).map(({ value }) => value);
     return valid.length ? valid : defaultRankCategories;
   }, [categoryParam]);
-  const selectedCategories = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          rankCategoryGroups
-            .filter((group) => selectedCategoryGroups.includes(group.value))
-            .flatMap((group) => group.categories),
-        ),
-      ) as string[],
-    [selectedCategoryGroups],
-  );
 
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: [
@@ -342,24 +217,42 @@ export function RankPage({ locale }: { locale: Locale }) {
     staleTime: priceType === "pvp-season" ? 0 : 60 * 60 * 1000,
   });
 
-  const tiers = useMemo(() => {
-    const selectedTiers =
-      priceType === "pvp-season"
+  const modeTiers = useMemo(
+    () =>
+      (priceType === "pvp-season"
         ? data?.["pvp-season_top_list"]
         : priceType === "pvp"
           ? data?.pvp_top_list
-          : data?.pve_top_list;
+          : data?.pve_top_list) ?? [],
+    [data, priceType],
+  );
 
-    return (selectedTiers ?? [])
-      .map((tier) => ({
-        ...tier,
-        list: tier.list.filter((item) =>
-          selectedCategories.includes(item.category) &&
-          matchesSearch(item, searchWord)
-        ),
-      }))
-      .filter((tier) => tier.list.length > 0);
-  }, [data, priceType, searchWord, selectedCategories]);
+  // 지금 모드에 아이템이 하나도 없는 버튼은 숨김 (데이터를 받기 전에는 모두 보임)
+  const visibleCategoryGroups = useMemo(() => {
+    const filled = new Set(modeTiers.flatMap((tier) => tier.list.map((item) => getRankCategoryGroup(item.category))));
+    return filled.size ? rankCategoryGroups.filter(({ value }) => filled.has(value)) : rankCategoryGroups;
+  }, [modeTiers]);
+
+  // 고른 종류가 이 모드에 하나도 없으면(예: 시즌 초반의 기본 선택) 빈 화면 대신 있는 것을 모두 보여 줌
+  const { activeGroups, isFallback } = useMemo(() => {
+    const visible: string[] = visibleCategoryGroups.map(({ value }) => value);
+    const active = visible.filter((value) => selectedCategoryGroups.includes(value));
+    return active.length ? { activeGroups: active, isFallback: false } : { activeGroups: visible, isFallback: true };
+  }, [selectedCategoryGroups, visibleCategoryGroups]);
+
+  const tiers = useMemo(
+    () =>
+      modeTiers
+        .map((tier) => ({
+          ...tier,
+          list: tier.list.filter((item) =>
+            activeGroups.includes(getRankCategoryGroup(item.category)) &&
+            matchesSearch(item, searchWord, locale)
+          ),
+        }))
+        .filter((tier) => tier.list.length > 0),
+    [activeGroups, locale, modeTiers, searchWord],
+  );
 
   const totalItemCount = tiers.reduce((sum, tier) => sum + tier.list.length, 0);
 
@@ -443,8 +336,8 @@ export function RankPage({ locale }: { locale: Locale }) {
               {copy.selectedCategories}
             </div>
             <div className="flex flex-wrap gap-2">
-              {rankCategoryGroups.map((category) => {
-                const isSelected = selectedCategoryGroups.includes(category.value);
+              {visibleCategoryGroups.map((category) => {
+                const isSelected = activeGroups.includes(category.value);
 
                 return (
                   <button
@@ -452,10 +345,12 @@ export function RankPage({ locale }: { locale: Locale }) {
                     key={category.value}
                     aria-pressed={isSelected}
                     onClick={() => {
-                      if (isSelected && selectedCategoryGroups.length === 1) return;
+                      if (isSelected && activeGroups.length === 1) return;
+                      // 이 모드에 없어서 숨긴 종류도 선택은 남겨 둠 (다른 모드로 돌아가면 그대로)
+                      const current = isFallback ? activeGroups : selectedCategoryGroups;
                       const next = isSelected
-                        ? selectedCategoryGroups.filter((value) => value !== category.value)
-                        : [...selectedCategoryGroups, category.value];
+                        ? current.filter((value) => value !== category.value)
+                        : [...current, category.value];
                       const isDefault = next.length === defaultRankCategories.length &&
                         defaultRankCategories.every((value) => next.includes(value));
                       replaceQueryParams({ categories: isDefault ? null : next.join(",") });
@@ -466,7 +361,7 @@ export function RankPage({ locale }: { locale: Locale }) {
                       : "border-gray-200 bg-white text-gray-600 hover:border-orange-300 hover:text-orange-500 dark:border-[#2a3038] dark:bg-[#20242b] dark:text-gray-300 dark:hover:border-orange-500 dark:hover:text-orange-300"
                     }`}
                   >
-                    {category.label}
+                    {category.label[locale]}
                   </button>
                 );
               })}
@@ -507,11 +402,11 @@ export function RankPage({ locale }: { locale: Locale }) {
               {searchWord.trim() ? (
                 <ClearFilterButton locale={locale} value={searchWord.trim()} onClear={() => setSearchWord("")} />
               ) : null}
-              {data && selectedCategoryGroups.length < rankCategoryGroups.length ? (
+              {data && activeGroups.length < visibleCategoryGroups.length ? (
                 <ClearFilterButton
                   locale={locale}
                   label={{ ko: "모든 카테고리 보기", en: "Show all categories", ja: "全カテゴリを表示" }[locale]}
-                  value={rankCategoryGroups.filter(({ value }) => selectedCategoryGroups.includes(value)).map(({ label }) => label).join(", ")}
+                  value={visibleCategoryGroups.filter(({ value }) => activeGroups.includes(value)).map(({ label }) => label[locale]).join(", ")}
                   onClear={() => replaceQueryParams({ categories: rankCategoryGroups.map(({ value }) => value).join(",") })}
                 />
               ) : null}
@@ -609,7 +504,7 @@ function RankItemCard({
           {localizedName}
         </h3>
         <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
-          {item.category}
+          {getRankCategoryName(item.category, locale)}
         </p>
         <div className="mt-3 grid gap-1.5 text-xs">
           <div className="flex items-center justify-between gap-3">

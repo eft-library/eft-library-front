@@ -100,16 +100,16 @@ export function StoryGuideToc({ headings, label, children }: { headings: GuideHe
 
   return (
     <div>
-      <nav ref={nav} aria-label={label} className="sticky top-[57px] z-20 -mx-6 mb-3">
+      <nav ref={nav} aria-label={label} className="sticky top-[57px] z-20 -mx-6 mt-4 mb-3">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex h-11 w-full items-center gap-2 border-y border-line bg-surface px-6 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="flex h-12 w-full items-center gap-2 border-y border-orange-300 bg-orange-50 px-6 text-left text-sm shadow-[inset_4px_0_0_#f97316] dark:border-[#fb923c]/45 dark:bg-[#3b2c1f] dark:shadow-[inset_4px_0_0_#fb923c] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
-          <span className="shrink-0 text-xs font-bold tabular-nums text-orange-700 dark:text-orange-300">{active + 1}/{headings.length}</span>
-          <span className="min-w-0 flex-1 truncate font-semibold">{headings[active]?.title}</span>
-          <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-gray-500 transition-transform", open && "rotate-180")} />
+          <span className="shrink-0 rounded bg-orange-700 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white dark:bg-[#fb923c] dark:text-[#1e2124]">{active + 1}/{headings.length}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold dark:text-orange-100">{headings[active]?.title}</span>
+          <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-orange-700 transition-transform dark:text-[#fdba74]", open && "rotate-180")} />
         </button>
         {open && (
           <div ref={panel} className="absolute inset-x-0 top-full max-h-[60dvh] overflow-y-auto overscroll-contain rounded-b-lg border border-line bg-surface p-2 shadow-lg [scrollbar-width:thin]">{list}</div>

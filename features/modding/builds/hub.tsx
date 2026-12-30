@@ -1,4 +1,5 @@
 "use client";
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import Image from "next/image";
 import { Box, Trash2 } from "lucide-react";
@@ -151,7 +152,7 @@ export function BuildsHub() {
               "Search build titles",
               "ビルド名で検索",
             )}
-            className={`${buildField.replace("w-full", "")} h-10 min-w-0 flex-1 basis-48 text-sm`}
+            className={`${buildField.replace("w-full", "")} h-11 min-w-0 flex-1 basis-48 text-sm`}
             maxLength={200}
             value={input}
             onChange={(e) => {
@@ -165,39 +166,31 @@ export function BuildsHub() {
               "ビルド名で検索",
             )}
           />
-          <button className={`${buildButton} h-10 shrink-0 whitespace-nowrap text-sm`} type="submit">
+          <button className={`${buildButton} h-11 shrink-0 whitespace-nowrap text-sm`} type="submit">
             {b.t("검색", "Search", "検索")}
           </button>
           {!mine && <>
-          <select
-            aria-label={b.t("정렬", "Sort", "並び順")}
-            className={`${buildField.replace("w-full", "")} h-10 w-auto shrink-0 text-sm`}
+          <SelectMenu
+            label={b.t("정렬", "Sort", "並び順")}
             value={sort}
-            onChange={(e) => updateList({ sort: e.target.value, page: null })}
-          >
-            <option value="latest">{b.t("최신순", "Latest", "新着順")}</option>
-            <option value="best">BEST</option>
-          </select>
-          <select
-            aria-label={b.t(
-              "추천 집계 기간",
-              "Vote scoring period",
-              "投票集計期間",
-            )}
-            className={`${buildField.replace("w-full", "")} h-10 w-auto shrink-0 text-sm`}
+            onChange={(value) => updateList({ sort: value, page: null })}
+            options={[
+              { value: "latest", label: b.t("최신순", "Latest", "新着順") },
+              { value: "best", label: "BEST" },
+            ]}
+            className="w-28 shrink-0"
+          />
+          <SelectMenu
+            label={b.t("추천 집계 기간", "Vote scoring period", "投票集計期間")}
             value={period}
-            onChange={(e) => updateList({ period: e.target.value, page: null })}
-          >
-            <option value="week">
-              {b.t("최근 7일", "Last 7 days", "過去7日")}
-            </option>
-            <option value="month">
-              {b.t("최근 30일", "Last 30 days", "過去30日")}
-            </option>
-            <option value="all">
-              {b.t("전체 기간", "All time", "全期間")}
-            </option>
-          </select>
+            onChange={(value) => updateList({ period: value, page: null })}
+            options={[
+              { value: "week", label: b.t("최근 7일", "Last 7 days", "過去7日") },
+              { value: "month", label: b.t("최근 30일", "Last 30 days", "過去30日") },
+              { value: "all", label: b.t("전체 기간", "All time", "全期間") },
+            ]}
+            className="w-36 shrink-0"
+          />
           </>}
           {(b.content || weaponId) && (
             <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm">

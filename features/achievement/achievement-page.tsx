@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -343,28 +344,7 @@ function TopicTabs({ locale, selected, options, choose, count }: { locale: Local
 
 function SortMenu({ locale, selected, choose }: { locale: Locale; selected: Filters["sort"]; choose: (sort: Filters["sort"]) => void }) {
   const t = copy[locale];
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (open) menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-  }, [open]);
-  return <div className="relative" onBlur={(event) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-  }}>
-    <button ref={button} type="button" className={actionClass} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); } }}>{t.sort}: {t.sortLabels[sorts.indexOf(selected)]} ▾</button>
-    {open && <div ref={menu} role="menu" aria-label={t.sort} className="absolute right-0 z-10 mt-1 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-lg" onKeyDown={(event) => {
-      if (event.key === "Escape") { event.preventDefault(); setOpen(false); button.current?.focus(); return; }
-      if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-      const options = Array.from(menu.current?.querySelectorAll("button") ?? []);
-      const index = options.findIndex((option) => option === document.activeElement);
-      const next = { ArrowUp: (index + options.length - 1) % options.length, ArrowDown: (index + 1) % options.length, Home: 0, End: options.length - 1 }[event.key] ?? 0;
-      event.preventDefault();
-      options[next]?.focus();
-    }}>
-      {sorts.map((sort, index) => <button key={sort} type="button" role="menuitemradio" aria-checked={selected === sort} tabIndex={-1} className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { choose(sort); setOpen(false); button.current?.focus(); }}>{selected === sort && "✓ "}{t.sortLabels[index]}</button>)}
-    </div>}
-  </div>;
+  return <SelectMenu label={t.sort} value={selected} onChange={(value) => choose(value as Filters["sort"])} options={sorts.map((sort, index) => ({ value: sort, label: t.sortLabels[index] }))} className="w-44" />;
 }
 
 // 아이콘은 진한 바탕(#1d2127) + 희귀도 색 테두리 — 흰·은색 아이콘이 밝은 바탕에서 안 보이던 문제

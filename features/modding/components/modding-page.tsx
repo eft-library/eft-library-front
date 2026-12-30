@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -621,28 +622,20 @@ function Workbench({
                   {snapshot.preset_references.total}
                 </span>
               </h3>
-              <label className="sr-only" htmlFor="modding-preset">
-                {copy.choosePreset}
-              </label>
-              <select
-                id="modding-preset"
-                className="w-full rounded-lg border border-line bg-background px-3 py-3 text-base outline-none focus:border-accent"
+              <SelectMenu
+                label={copy.choosePreset}
                 value={presetId}
-                onChange={(event) => {
+                onChange={(value) => {
                   builds.finishInitialPreset();
                   initialPresetHandled.current = true;
-                  setPresetId(event.target.value);
+                  setPresetId(value);
                 }}
-              >
-                {snapshot.preset_references.presets.map((p) => (
-                  <option key={p.item.id} value={p.item.id}>
-                    {p.link.is_default_reference
-                      ? `★ ${copy.defaultPreset} · `
-                      : ""}
-                    {itemName(p.item, locale)}
-                  </option>
-                ))}
-              </select>
+                options={snapshot.preset_references.presets.map((p) => ({
+                  value: p.item.id,
+                  label: `${p.link.is_default_reference ? `★ ${copy.defaultPreset} · ` : ""}${itemName(p.item, locale)}`,
+                }))}
+                className="w-full"
+              />
             </div>
             {data.presetError ? (
               <Notice copy={copy} error retry={data.retryPreset} />

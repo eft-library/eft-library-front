@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -155,13 +156,20 @@ function LiveMapChatPanelContent({ party, locale }: { party: LiveMapPartyControl
                 <strong className="text-sm">{t("메시지 신고", "Report message", "メッセージを通報")}</strong>
                 <button type="button" className={partyButton} aria-label={t("취소", "Cancel", "キャンセル")} onClick={() => setReporting(null)}><X className="h-3.5 w-3.5" /></button>
               </div>
-              <select value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="min-h-9 w-full rounded-md border border-gray-300 bg-white px-2 text-sm dark:border-[#3a3d41] dark:bg-[#15171a]">
-                <option value="spam">{t("도배·광고", "Spam", "スパム")}</option>
-                <option value="abuse">{t("욕설·괴롭힘", "Abuse", "暴言・嫌がらせ")}</option>
-                <option value="inappropriate">{t("부적절한 내용", "Inappropriate content", "不適切な内容")}</option>
-                <option value="personal_info">{t("개인정보 노출", "Personal information", "個人情報")}</option>
-                <option value="other">{t("기타", "Other", "その他")}</option>
-              </select>
+              <SelectMenu
+                size="sm"
+                label={t("신고 사유", "Reason", "通報理由")}
+                value={reportReason}
+                onChange={(value) => setReportReason(value as typeof reportReason)}
+                options={[
+                  { value: "spam", label: t("도배·광고", "Spam", "スパム") },
+                  { value: "abuse", label: t("욕설·괴롭힘", "Abuse", "暴言・嫌がらせ") },
+                  { value: "inappropriate", label: t("부적절한 내용", "Inappropriate content", "不適切な内容") },
+                  { value: "personal_info", label: t("개인정보 노출", "Personal information", "個人情報") },
+                  { value: "other", label: t("기타", "Other", "その他") },
+                ]}
+                className="w-full"
+              />
               <textarea value={reportDetail} onChange={(event) => setReportDetail(event.target.value)} maxLength={1000} rows={3} placeholder={t("추가 설명 (선택)", "Details (optional)", "詳細（任意）")} className="w-full resize-none rounded-md border border-gray-300 bg-white disabled:cursor-not-allowed disabled:opacity-60 p-2 text-sm dark:border-[#3a3d41] dark:bg-[#15171a]" />
               <div className="flex justify-end gap-2">
                 <button type="button" className={partyButton} onClick={() => setReporting(null)}>{t("취소", "Cancel", "キャンセル")}</button>

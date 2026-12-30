@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 
 import { useEffect, useMemo, useState } from "react";
@@ -1304,17 +1305,13 @@ function CommunityReportDialog({
             <X className="mx-auto h-4 w-4" />
           </button>
         </div>
-        <select
+        <SelectMenu
+          label="신고 사유"
           value={reasonType}
-          onChange={(event) => setReasonType(event.target.value)}
-          className="mt-4 h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm outline-none dark:border-gray-700 dark:bg-[#1f232b]"
-        >
-          {REPORT_REASON_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          onChange={setReasonType}
+          options={REPORT_REASON_OPTIONS}
+          className="mt-4 w-full"
+        />
         <textarea
           value={reason}
           onChange={(event) => setReason(event.target.value)}

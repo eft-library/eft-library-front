@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useSearchParams } from "next/navigation";
 import { replaceQueryParams } from "@/lib/utils/replace-query-params";
 import { ClearFilterButton } from "@/components/shared/clear-filter-button";
@@ -914,18 +915,16 @@ function TraderTabs({
         <span className="mb-2 block text-xs font-bold text-gray-500 dark:text-gray-400">
           {copy.selectTrader}
         </span>
-        <select
+        <SelectMenu
+          label={copy.selectTrader}
           value={activeTrader}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold outline-none dark:border-[#2a3038] dark:bg-[#20242b]"
-        >
-          <option value="all">{copy.all}</option>
-          {traders.map((trader) => (
-            <option key={trader.id} value={trader.id}>
-              {getLocalizedName(trader, locale)}
-            </option>
-          ))}
-        </select>
+          onChange={onChange}
+          options={[
+            { value: "all", label: copy.all },
+            ...traders.map((trader) => ({ value: trader.id, label: getLocalizedName(trader, locale) })),
+          ]}
+          className="w-full"
+        />
       </label>
     </section>
   );

@@ -1381,7 +1381,8 @@ html.live-map-document-dragging * {
     @apply bg-transparent p-0 text-inherit;
   }
 
-  .rich-html-content :where(iframe) {
+  /* 글 속 영상용. 가이드 사이의 중간 광고 iframe 에는 걸리지 않게 함 (아래가 20px 잘렸음) */
+  .rich-html-content :where(iframe:not(.adsbygoogle iframe)) {
     @apply my-5 aspect-video h-auto w-full max-w-[800px] rounded-lg border border-gray-200 bg-black dark:border-[#2a3038];
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import type { Locale } from "@/i18n/config";
 import type { PriceSeason } from "@/types/api/price";
 
@@ -53,27 +54,22 @@ export function SeasonSelect({
   const text = copy[locale];
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-      <label className="flex items-center gap-2">
-        <span className="font-semibold">{text.label}</span>
-        <select
-          value={value ?? ""}
-          onChange={(event) => onChange(event.target.value)}
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="shrink-0 font-semibold">{text.label}</span>
+        <SelectMenu
+          label={text.label}
+          value={value}
+          onChange={onChange}
           disabled={isLoading || isError || !seasons.length}
-          className="min-h-11 max-w-64 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus-visible:outline-2 focus-visible:outline-orange-500 disabled:opacity-60 dark:border-gray-600 dark:bg-[#181c21] dark:text-gray-100"
-        >
-          {!value ? (
-            <option value="">
-              {isLoading ? text.loading : isError ? text.error : seasons.length ? text.select : text.empty}
-            </option>
-          ) : null}
-          {seasons.map((season) => (
-            <option key={season.id} value={season.id}>
-              {season.name ?? season.id}
-              {season.is_current ? ` (${text.current})` : ""}
-            </option>
-          ))}
-        </select>
-      </label>
+          placeholder={isLoading ? text.loading : isError ? text.error : seasons.length ? text.select : text.empty}
+          options={seasons.map((season) => ({
+            value: season.id,
+            label: season.name ?? season.id,
+            note: season.is_current ? text.current : undefined,
+          }))}
+          className="w-60"
+        />
+      </div>
       {isError ? (
         <button
           type="button"

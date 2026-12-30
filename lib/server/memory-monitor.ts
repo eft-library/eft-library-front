@@ -1,6 +1,7 @@
 import { subscribe } from "node:diagnostics_channel";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { constants, PerformanceObserver } from "node:perf_hooks";
+import { createNativeMemoryMonitor } from "./native-memory";
 
 const INTERVAL_MS = 5 * 60 * 1000;
 let started = false;
@@ -44,7 +45,9 @@ export function startMemoryMonitor() {
   });
   observer.observe({ entryTypes: ["gc"] });
 
-  function report() {
+  const sampleNativeMemory = createNativeMemoryMonitor();
+
+  async function report() {
     const sample = {
       pid: process.pid,
       uptimeSeconds: Math.round(process.uptime()),
@@ -52,15 +55,17 @@ export function startMemoryMonitor() {
       peakRss: process.resourceUsage().maxRSS * 1024,
       majorGcCount,
       heapUsedAfterMajorGc,
-      traffic,
+      traffic: structuredClone(traffic),
     };
-    process.stdout.write(`[next-memory] ${JSON.stringify(sample)}\n`);
     majorGcCount = 0;
     heapUsedAfterMajorGc = null;
     for (const group of Object.values(traffic)) {
       group.requests = 0;
       group.peakActive = group.active;
     }
+
+    const native = await sampleNativeMemory?.();
+    process.stdout.write(`[next-memory] ${JSON.stringify({ ...sample, native })}\n`);
   }
 
   report();

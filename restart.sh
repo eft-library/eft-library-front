@@ -89,6 +89,12 @@ build_server() {
 }
 
 start_server() {
+  if [ "$(uname -s)" = Linux ] && [ "${EFT_MEMORY_LOG:-1}" != 0 ]; then
+    if ! bash script/build-malloc-info.sh; then
+      echo "malloc_info 모듈 빌드 실패. 기존 모듈이 없으면 smaps_rollup만 추가로 기록합니다." >&2
+    fi
+  fi
+
   echo "Next.js 서버를 포트 $PORT에서 시작합니다."
   # 각 줄을 해당 날짜의 파일에 추가하므로 자정 이후에도 자동으로 분리됩니다.
   # LOG_TZ로 시간대 변경 가능 (기본: Asia/Seoul).

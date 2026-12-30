@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useTransientNotice } from "@/hooks/use-transient-notice";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -216,20 +217,16 @@ export function CommunityEditorPage({ postParam }: CommunityEditorPageProps) {
               <button type="button" className="ml-3 underline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setUpdateAttempt((attempt) => attempt + 1)}>다시 시도</button>
             </p>
           )}
-          <select
+          <SelectMenu
+            label="게시판"
             disabled={isSaving || isDraftLoading || isUpdateLoading}
             value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm font-semibold outline-none dark:border-gray-700 dark:bg-[#1f232b]"
-          >
-            {communityCategories
+            onChange={setCategory}
+            options={communityCategories
               .filter((item) => item.id !== "issue" && item.id !== "all")
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.labels.ko}
-                </option>
-              ))}
-          </select>
+              .map((item) => ({ value: item.id, label: item.labels.ko }))}
+            className="w-full"
+          />
           <input
             disabled={isSaving || isDraftLoading || isUpdateLoading}
             value={title}

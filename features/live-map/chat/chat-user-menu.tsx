@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -486,23 +487,19 @@ export function ChatUserMenu({
                   </label>
                   <label className="block text-sm">
                     {t("기간", "Duration", "期間")}
-                    <select
-                      aria-label={t("기간", "Duration", "期間")}
+                    <SelectMenu
+                      size="sm"
+                      label={t("기간", "Duration", "期間")}
                       value={duration}
-                      onChange={(event) => setDuration(event.target.value)}
-                      className="ml-2 rounded border border-gray-300 bg-white p-2 dark:border-gray-600 dark:bg-[#15171a]"
-                    >
-                      <option value="60">
-                        {t("1시간", "1 hour", "1時間")}
-                      </option>
-                      <option value="1440">
-                        {t("24시간", "24 hours", "24時間")}
-                      </option>
-                      <option value="10080">{t("7일", "7 days", "7日")}</option>
-                      <option value="permanent">
-                        {t("영구", "Permanent", "無期限")}
-                      </option>
-                    </select>
+                      onChange={setDuration}
+                      options={[
+                        { value: "60", label: t("1시간", "1 hour", "1時間") },
+                        { value: "1440", label: t("24시간", "24 hours", "24時間") },
+                        { value: "10080", label: t("7일", "7 days", "7日") },
+                        { value: "permanent", label: t("영구", "Permanent", "無期限") },
+                      ]}
+                      className="ml-2 w-32"
+                    />
                   </label>
                 </>
               )}

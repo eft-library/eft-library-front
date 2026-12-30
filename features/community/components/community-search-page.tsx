@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import { useListSearchQuery } from "@/hooks/use-list-search-query";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -115,29 +116,24 @@ export function CommunitySearchPage() {
           onSubmit={submitSearch}
           className="grid gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700/70 dark:bg-[#252932] sm:grid-cols-[160px_1fr_auto]"
         >
-          <select
+          <SelectMenu
+            label="검색 종류"
             value={searchType}
-            onChange={(event) => setSearchType(event.target.value)}
-            className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm font-semibold outline-none dark:border-gray-700 dark:bg-[#1f232b]"
-          >
-            {communitySearchCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.labels[locale]}
-              </option>
-            ))}
-          </select>
+            onChange={setSearchType}
+            options={communitySearchCategories.map((category) => ({ value: category.id, label: category.labels[locale] }))}
+          />
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               value={word}
               onChange={(event) => setWord(event.target.value)}
-              className="h-10 w-full rounded-md border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm outline-none focus:border-orange-300 dark:border-gray-700 dark:bg-[#1f232b]"
+              className="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm outline-none focus:border-orange-300 dark:border-gray-700 dark:bg-[#1f232b]"
               placeholder="검색어"
             />
           </div>
           <button
             type="submit"
-            className="h-10 rounded-md bg-orange-500 px-5 text-sm font-bold text-white hover:bg-orange-600"
+            className="h-11 rounded-lg bg-orange-500 px-5 text-sm font-bold text-white hover:bg-orange-600"
           >
             검색
           </button>

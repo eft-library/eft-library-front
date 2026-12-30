@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/select-menu";
 import Image from "next/image";
 import { FileQuestion, Package } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { HorizontalAdBanner } from "@/components/shared/ad-banner";
 import { dailyDocumentLimits, documentMapName, kordBreachGuide, rewardTypeName } from "../season-guide";
-import { SeasonPicker } from "./season-picker";
 import type { Locale } from "@/i18n/config";
 import type {
   BattlePassData,
@@ -243,16 +243,21 @@ export function BattlePassPage({ data, seasons, locale }: { data: BattlePassData
     <main className="mx-auto min-h-screen w-full max-w-[1280px] px-4 py-8 sm:px-7 sm:py-10 lg:px-10 lg:py-14">
       {seasons.length > 1 && (
         <div className="mb-4 flex flex-col items-start gap-2">
-          <SeasonPicker
+          <SelectMenu
             label={labels.seasonSelection}
-            options={seasons.map((season) => ({
-              code: season.code,
-              title: seasonTitle(season, locale),
-              status: season.is_active ? labels.current : labels.archived,
-              period: seasonPeriod(season, locale)?.join(" ~ ") ?? null,
-            }))}
+            options={seasons.map((season) => {
+              const status = season.is_active ? labels.current : labels.archived;
+              const period = seasonPeriod(season, locale)?.join(" ~ ");
+              return {
+                value: season.code,
+                label: seasonTitle(season, locale),
+                note: status,
+                description: period ? `${status} · ${period}` : status,
+              };
+            })}
             value={data.season.code}
             onChange={(code) => router.push(`/battle-pass?season=${encodeURIComponent(code)}`, { scroll: false })}
+            className="w-full sm:w-80"
           />
           <p className="text-xs leading-5 text-gray-600 dark:text-gray-400">{labels.switchNote}</p>
           {data.season.code === "kord-breach" && !data.season.is_active && (
