@@ -1,31 +1,14 @@
-import { getUserLocale } from "@/i18n/locale";
-import {
-  getHideoutAllItemRequirements,
-  getHideoutDetail,
-  getHideoutStations,
-} from "@/features/hideout/server-api";
+import { notFound } from "next/navigation";
+
 import { HideoutPage } from "@/features/hideout/components/hideout-page";
+import { getUserLocale } from "@/i18n/locale";
+import { getHideoutCatalog } from "./catalog";
 
-export async function HideoutRoute({
-  stationId,
-}: {
-  stationId: string;
-}) {
-  const [locale, stationResponse, hideout, allItemRequirements] = await Promise.all([
-    getUserLocale(),
-    getHideoutStations(),
-    getHideoutDetail(stationId),
-    getHideoutAllItemRequirements(),
-  ]);
+/** 시설 하나의 주소(/hideout/vents)로도, 시설 없이(/hideout)도 같은 화면 */
+export async function HideoutRoute({ stationId }: { stationId?: string }) {
+  const locale = await getUserLocale();
+  const catalog = await getHideoutCatalog(locale);
+  if (stationId && !catalog.stations.some(({ slug }) => slug === stationId)) notFound();
 
-  return (
-    <HideoutPage
-      selectedStation={stationId}
-      stations={stationResponse.hideout_list}
-      userHideout={stationResponse.user_hideout}
-      hideout={hideout}
-      allItemRequirements={allItemRequirements.items}
-      locale={locale}
-    />
-  );
+  return <HideoutPage catalog={catalog} initialStation={stationId ?? catalog.stations[0].slug} locale={locale} />;
 }

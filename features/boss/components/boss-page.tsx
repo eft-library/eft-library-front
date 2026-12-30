@@ -227,6 +227,7 @@ export function BossPage({ bossId, bossData, locale, labels }: BossPageProps) {
           <BossSelector
             bossId={bossId}
             entries={bossData.boss_selector}
+            groupLabel={labels.groupLabel}
             label={labels.selectorLabel}
             locale={locale}
           />

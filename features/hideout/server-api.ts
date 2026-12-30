@@ -5,7 +5,6 @@ import { cacheLife } from "next/cache";
 import { apiGet } from "@/lib/api/api-client";
 import { apiEndpoints, getHideoutDetailEndpoint } from "@/lib/config/api-endpoints";
 import type {
-  HideoutAllItemRequirementsResponse,
   HideoutDetailResponse,
   HideoutStationListResponse,
 } from "@/types/api/hideout";
@@ -37,15 +36,6 @@ export async function getHideoutStations() {
   cacheLife("days");
 
   return apiGet<HideoutStationListResponse>(apiEndpoints.hideoutStation, {
-    revalidate: 60 * 60 * 24,
-  });
-}
-
-export async function getHideoutAllItemRequirements() {
-  "use cache";
-  cacheLife("days");
-
-  return apiGet<HideoutAllItemRequirementsResponse>(apiEndpoints.hideoutAllItemRequirements, {
     revalidate: 60 * 60 * 24,
   });
 }

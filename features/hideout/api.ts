@@ -18,6 +18,7 @@ export function saveHideoutStations(completeList: string[], accessToken: string)
     {
       accessToken,
       method: "POST",
+      keepalive: true,
       body: JSON.stringify({ complete_list: completeList }),
     },
   );
@@ -32,6 +33,7 @@ export function saveHideoutStationItems(
     {
       accessToken,
       method: "POST",
+      keepalive: true,
       body: JSON.stringify({ user_item_list: userItemList }),
     },
   );

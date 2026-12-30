@@ -5,6 +5,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ScrollTopButton } from "@/components/shared/scroll-top-button";
 import { AdSideRails } from "@/components/shared/ad-side-rails";
+import { ImageFallback } from "@/components/shared/image-fallback";
 import { SiteFooter } from "@/components/shared/site-footer";
 import { SiteFooterGuard } from "@/components/shared/site-footer-guard";
 import { SessionHealthNotice } from "@/components/shared/session-health-notice";
@@ -126,6 +127,7 @@ async function ResolvedLayout({ children }: { children: React.ReactNode }) {
         />
         <SessionHealthNotice locale={locale} />
         <DeploymentNotice locale={locale} />
+        <ImageFallback locale={locale} />
         <AdSideRails />
         <div className="flex-1">{children}</div>
         <SiteFooterGuard />

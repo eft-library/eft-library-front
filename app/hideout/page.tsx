@@ -1,18 +1,16 @@
-import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-import { getHideoutStations } from "@/features/hideout/server-api";
+import { HideoutRoute } from "@/features/hideout/route";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
   title: "타르코프 은신처",
   description:
-    "Escape from Tarkov 은신처 기능, 건설 필요 아이템, 건설 시간, 제작 정보를 제공합니다.",
+    "Escape from Tarkov 은신처 시설별 건설 조건과 필요 아이템, 모을 재료 목록, 제작 이익을 한 화면에서 확인합니다.",
   path: "/hideout",
 });
 
 export default async function Page() {
-  const stations = await getHideoutStations();
-  const firstStation = stations.hideout_list[0]?.normalized_name ?? "bitcoin-farm";
-
-  redirect(`/hideout/${firstStation}`);
+  await connection();
+  return <HideoutRoute />;
 }
