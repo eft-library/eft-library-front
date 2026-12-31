@@ -44,10 +44,10 @@ export function MaterialRow({ id, item, total, owned, badge, note, detail, query
           onClick={() => onChange(isComplete ? 0 : total)}
           className={cn("grid size-7 shrink-0 place-items-center rounded-md border-2", focusRing, wide, isComplete ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-emerald-950" : "border-gray-400 hover:border-emerald-600 dark:border-gray-500 dark:hover:border-emerald-400")}
         >
-          {isComplete && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+          {isComplete && <Check size={18} strokeWidth={3} aria-hidden="true" />}
         </button>
-        <span className={wide}><ItemGridImage item={item} className="h-11 w-12 @xs:w-16" /></span>
-        <div className={cn("min-w-0 @max-[18.5rem]:col-span-2", detail && "@md:self-end")}>
+        <span className={wide}><ItemGridImage item={item} className="h-14 w-14 @xs:w-16 @md:h-16 @md:w-20" /></span>
+        <div className={cn("min-w-0 @max-[18.75rem]:col-span-2", detail && "@md:self-end")}>
           {/* 두 줄로 놓이는 목록에서는 옆 칸과 높이가 같도록 이름을 한 줄로. 전체 이름은 마우스를 올리면 보임 */}
           <p title={detail ? item.name : undefined} className={cn("text-sm leading-snug", detail && "@md:truncate")}>
             <Link href={`/item/info/${item.slug}`} className={cn("rounded font-bold wrap-anywhere underline-offset-2 hover:underline", badge && "mr-1.5", focusRing, detail && "@md:focus-visible:-outline-offset-2")}><SearchMatch text={item.name} query={query} /></Link>
@@ -55,7 +55,7 @@ export function MaterialRow({ id, item, total, owned, badge, note, detail, query
           </p>
           {note && <p className="mt-0.5 text-xs text-gray-600 tabular-nums dark:text-gray-300">{note}</p>}
         </div>
-        <span className={cn("@max-[18.5rem]:col-start-3", wide)}><CountStepper name={item.name} value={Math.min(owned, total)} total={total} max={total} disabled={disabled} onChange={onChange} t={t} /></span>
+        <span className={cn("@max-[18.75rem]:col-start-3", wide)}><CountStepper name={item.name} value={Math.min(owned, total)} total={total} max={total} disabled={disabled} onChange={onChange} t={t} /></span>
         {detail && <div className="col-span-full min-w-0 @md:col-span-1 @md:col-start-3 @md:self-start">{detail}</div>}
       </div>
     </li>

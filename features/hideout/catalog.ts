@@ -8,7 +8,7 @@ import { staticJsonGet } from "@/lib/api/static-json-client";
 import type { LocalizedName } from "@/types/api/home";
 import type { PriceSearchItem, PriceSummaryRow } from "@/types/api/price";
 import { craftTools, craftUnlockQuests } from "./craft-extra";
-import { getHideoutDetail, getHideoutStations } from "./server-api";
+import { getHideoutCatalogData } from "./server-api";
 import type { HideoutCatalog, HideoutItem, HideoutItemPrice, HideoutStation } from "./types";
 
 // 인게임 은신처의 시설 번호 순서. 여기 없는 새 시설은 뒤에 붙음
@@ -52,13 +52,12 @@ async function readPrices() {
   }
 }
 
-/** 은신처 화면이 쓰는 자료 한 묶음: 시설 27곳의 모든 레벨과 나오는 아이템의 이름·시세 */
+/** 은신처 시설의 모든 레벨과 관련 아이템의 이름·시세 */
 export async function getHideoutCatalog(locale: Locale): Promise<HideoutCatalog> {
   "use cache";
 
-  const { hideout_list: summaries } = await getHideoutStations();
   const [details, quests, prices] = await Promise.all([
-    Promise.all(summaries.map(({ normalized_name }) => getHideoutDetail(normalized_name))),
+    getHideoutCatalogData(),
     getAllQuests().catch(() => null),
     readPrices(),
   ]);
@@ -67,7 +66,7 @@ export async function getHideoutCatalog(locale: Locale): Promise<HideoutCatalog>
   else cacheLife("minutes");
 
   const questById = new Map((quests ?? []).map((quest) => [quest.id, quest]));
-  const slugById = new Map(summaries.map(({ id, normalized_name }) => [id, normalized_name]));
+  const slugById = new Map(details.map(({ master }) => [master.id, master.normalized_name]));
   const items: Record<string, HideoutItem> = {};
 
   const addItem = (id: string, source: LocalizedName & { normalized_name: string; image: string; width: number; height: number }) => {

@@ -31,7 +31,7 @@ export function CountStepper({ name, value, total, min = 0, max = maxItemCount, 
 
   return (
     <span className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-lg border border-gray-300 bg-surface dark:border-white/15">
-      <button type="button" aria-label={t.remove(name)} disabled={disabled || value <= min} onClick={() => onChange(value - 1)} className={cn(stepButton, value <= min && "text-gray-400 dark:text-gray-500")}><Minus size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label={t.remove(name)} disabled={disabled || value <= min} onClick={() => onChange(value - 1)} className={cn(stepButton, value <= min && "text-gray-400 dark:text-gray-500")}><Minus size={18} aria-hidden="true" /></button>
       <span className="flex items-center text-sm tabular-nums">
         <input
           type="text"
@@ -54,7 +54,7 @@ export function CountStepper({ name, value, total, min = 0, max = maxItemCount, 
         />
         <span aria-hidden="true" className="min-w-5 pl-0.5 text-gray-600 dark:text-gray-300">/{total}</span>
       </span>
-      <button type="button" aria-label={t.add(name)} disabled={disabled || value >= max} onClick={() => onChange(value + 1)} className={cn(stepButton, value >= max && "text-gray-400 dark:text-gray-500")}><Plus size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label={t.add(name)} disabled={disabled || value >= max} onClick={() => onChange(value + 1)} className={cn(stepButton, value >= max && "text-gray-400 dark:text-gray-500")}><Plus size={18} aria-hidden="true" /></button>
     </span>
   );
 }

@@ -6,6 +6,7 @@ export const apiEndpoints = {
   dashboardAnalysis: "/api/dashboard/v3/analysis",
   newsWipe: "/api/news/v3/wipe",
   hideoutStation: "/api/hideout/v3/get-station",
+  hideoutCatalog: "/api/hideout/v3/catalog",
   hideoutSaveStation: "/api/hideout/v3/save-station",
   hideoutSaveStationItem: "/api/hideout/v3/save-station-item",
   roadmap: "/api/roadmap/v3/get-roadmap",
@@ -124,10 +125,6 @@ export function getLiveMapEventDetailEndpoint(eventId: string) {
 
 export function getMapDetailEndpoint(normalizedName: string) {
   return `/api/map/v3/detail/${normalizedName}`;
-}
-
-export function getHideoutDetailEndpoint(normalizedName: string) {
-  return `/api/hideout/v3/detail/${normalizedName}`;
 }
 
 export function getItemInfoEndpoint(normalizedName: string) {

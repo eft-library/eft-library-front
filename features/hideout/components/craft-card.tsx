@@ -30,9 +30,9 @@ export function CraftListHeader({ hasPrices, className, t }: { hasPrices: boolea
   return (
     <div aria-hidden="true" className="@container">
       <div className={cn("hidden gap-x-5 border-line bg-surface-elevated px-3 text-sm font-bold @2xl:grid", columns, className)}>
-        <span className={headerCell}><Hammer size={16} className={headerIcon} />{t.craftColumns.product}</span>
-        <span className={cn(headerCell, divider)}><Package size={16} className={headerIcon} />{t.materials}</span>
-        {hasPrices && <span className={cn(headerCell, divider)}><Coins size={16} className={headerIcon} />{t.craftColumns.profit}</span>}
+        <span className={headerCell}><Hammer size={20} className={headerIcon} />{t.craftColumns.product}</span>
+        <span className={cn(headerCell, divider)}><Package size={20} className={headerIcon} />{t.materials}</span>
+        {hasPrices && <span className={cn(headerCell, divider)}><Coins size={20} className={headerIcon} />{t.craftColumns.profit}</span>}
       </div>
     </div>
   );
@@ -59,7 +59,7 @@ export function CraftCard({ entry: { craft, station, level }, profit, items, que
     <article className="@container border-b border-line last:border-b-0">
       <div className={cn("grid gap-x-5 gap-y-3 p-3 @2xl:items-center", columns)}>
         <div className="flex min-w-0 items-center gap-3">
-          <ItemGridImage item={product} className="h-14 w-18" />
+          <ItemGridImage item={product} className="h-18 w-22 @2xl:h-20 @2xl:w-24" />
           <div className="min-w-0">
             <h3 className="text-sm leading-snug font-bold">
               <Link href={`/item/info/${product.slug}`} className={itemLink}><SearchMatch text={product.name} query={query} /></Link>{" "}
@@ -78,12 +78,12 @@ export function CraftCard({ entry: { craft, station, level }, profit, items, que
 
         {station.slug === bitcoinFarmSlug ? (
           <BitcoinCards cards={bitcoinCards} seconds={craft.seconds} hourly={hasPrices ? profit.hourly : null} onChange={onBitcoinCardsChange} locale={locale} t={t} />
-        ) : <ul aria-label={t.materials} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 @2xl:grid-cols-[repeat(auto-fill,minmax(148px,1fr))]">
+        ) : <ul aria-label={t.materials} className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-3 @min-[20rem]:grid-cols-2 @2xl:grid-cols-[repeat(auto-fill,minmax(164px,1fr))]">
           {craft.needs.map(({ itemId, count, tool }) => {
             const item = items[itemId];
             return (
               <li key={itemId} title={tool ? t.toolHint : undefined} className="flex min-w-0 items-center gap-2 text-xs leading-tight">
-                <ItemGridImage item={item} className={cn("h-8 w-11", tool && "opacity-60")} />
+                <ItemGridImage item={item} className={cn("h-11 w-13 @2xl:h-12 @2xl:w-15", tool && "opacity-60")} />
                 <span className="min-w-0">
                   <Link href={`/item/info/${item.slug}`} className={cn(itemLink, "font-semibold")}><SearchMatch text={item.name} query={query} /></Link>{" "}
                   {tool

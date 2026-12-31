@@ -68,7 +68,7 @@ export function StationList({ stations, progress, selected, filter, onFilterChan
           const Icon = value === "all" ? null : statusIcons[value];
           return (
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => onFilterChange(value)} className={cn(segment(filter === value), "inline-flex flex-auto items-center justify-center gap-1 px-1 max-[350px]:text-xs sm:px-3")}>
-            {Icon && value !== "all" && <Icon size={14} strokeWidth={2.5} aria-hidden="true" className={cn("shrink-0 max-sm:hidden", statusColors[value])} />}
+            {Icon && value !== "all" && <Icon size={16} strokeWidth={2.5} aria-hidden="true" className={cn("shrink-0 max-sm:hidden", statusColors[value])} />}
             {t.filters[value]} <span className="text-xs tabular-nums">{value === "all" ? stations.length : count(value)}</span>
           </button>
           );
@@ -97,9 +97,9 @@ export function StationList({ stations, progress, selected, filter, onFilterChan
                   )}
                 >
                   <span className={cn("flex items-center gap-1.5 text-xs font-semibold tabular-nums", muted)}>
-                    <StationIcon id={station.id} size={32} className={level ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
+                    <StationIcon id={station.id} size={44} className={level ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
                     <span className="ml-auto"><span className="sr-only">{t.levels} </span>{t.levelOf(level, max)}</span>
-                    <Icon size={14} strokeWidth={2.5} aria-label={t.status[status]} className={cn("shrink-0", statusColors[status])} />
+                    <Icon size={16} strokeWidth={2.5} aria-label={t.status[status]} className={cn("shrink-0", statusColors[status])} />
                   </span>
                   <span title={station.name} className={cn("mt-1.5 truncate font-bold tracking-tight", isLongName(station.name) ? "text-[11px]" : "text-[13px]", "leading-4")}>{station.name}</span>
                   <LevelPips built={level} max={max} />

@@ -35,7 +35,7 @@ export function LevelEditor({ stations, built, disabled, onChange, onClose, t }:
           return (
             <li key={station.id}>
               <fieldset disabled={disabled} className="flex min-h-14 items-center gap-2.5 rounded-lg border border-line px-3 py-2">
-                <StationIcon id={station.id} size={32} className={current ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
+                <StationIcon id={station.id} size={40} className={current ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
                 <legend className="sr-only">{station.name}</legend>
                 <span aria-hidden="true" className="min-w-0 flex-1 text-sm leading-tight font-bold">{station.name}</span>
                 <span className="flex shrink-0 gap-0.5 rounded-lg bg-surface-elevated p-0.5">

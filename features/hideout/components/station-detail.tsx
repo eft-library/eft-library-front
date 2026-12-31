@@ -85,7 +85,7 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
     <article id="hideout-level" aria-label={station.name} className={cn(card, "min-w-0 scroll-mt-20")}>
       <header className="flex flex-col gap-4 border-b border-line p-4 sm:p-5 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <StationIcon id={station.id} size={56} className={builtLevel ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
+          <StationIcon id={station.id} size={72} className={builtLevel ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl leading-tight font-black">{station.name}</h2>
             {t.about[station.slug] && <p className={cn("mt-1 text-sm", muted)}>{t.about[station.slug]}</p>}
@@ -106,7 +106,7 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
                   isSelected ? "border-orange-400 bg-orange-50 text-orange-800 dark:border-orange-400/60 dark:bg-orange-400/10 dark:text-orange-200" : "border-line hover:bg-surface-elevated",
                 )}
               >
-                {done && <Check size={16} strokeWidth={3} aria-label={t.status.built} className={doneText} />}
+                {done && <Check size={18} strokeWidth={3} aria-label={t.status.built} className={doneText} />}
                 {t.level(entry.level)}
               </button>
             );
@@ -117,12 +117,12 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-surface-elevated/50 px-4 py-3 sm:px-5">
         <div className="mr-auto">
           <p className={cn("text-sm font-extrabold", (status === "built" || status === "buildable") && doneText, status === "ready" && "text-orange-700 dark:text-orange-300")}>{status === "later" ? t.earlierFirst(builtLevel + 1) : t.status[status]}</p>
-          <p className={cn("flex items-center gap-1.5 text-sm", muted)}><Clock3 size={14} aria-hidden="true" />{level.seconds ? `${t.time} ${formatDuration(level.seconds, t)}` : t.instant}</p>
+          <p className={cn("flex items-center gap-1.5 text-sm", muted)}><Clock3 size={16} aria-hidden="true" />{level.seconds ? `${t.time} ${formatDuration(level.seconds, t)}` : t.instant}</p>
         </div>
         {isBuilt ? (
           <button type="button" disabled={disabled} onClick={() => onCancel(level.level)} className={plainButton}><RotateCcw size={16} aria-hidden="true" />{t.cancel(level.level)}</button>
         ) : (
-          <button type="button" disabled={disabled} onClick={() => onBuild(level.level)} className={primaryButton}><Hammer size={17} aria-hidden="true" />{t.build(level.level)}</button>
+          <button type="button" disabled={disabled} onClick={() => onBuild(level.level)} className={primaryButton}><Hammer size={20} aria-hidden="true" />{t.build(level.level)}</button>
         )}
       </div>
 
@@ -131,7 +131,7 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
           <Section
             title={t.materials}
             aside={materials.length > 0 && !isBuilt && (isCollected
-              ? <span className={cn("inline-flex items-center gap-1 text-sm font-bold", doneText)}><Check size={16} strokeWidth={3} aria-hidden="true" />{t.allCollected}</span>
+              ? <span className={cn("inline-flex items-center gap-1 text-sm font-bold", doneText)}><Check size={18} strokeWidth={3} aria-hidden="true" />{t.allCollected}</span>
               : <button type="button" disabled={disabled} onClick={() => onCollectAll(level.level)} className={cn(plainButton, "h-9 px-3")}>{t.collectAll}</button>)}
           >
             {materials.length ? (
@@ -143,7 +143,7 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
                   if (isBuilt) {
                     return (
                       <li key={id} id={`material-${id}`} className="flex scroll-mt-20 items-center gap-3 rounded-lg border border-line px-2.5 py-2 text-sm target:ring-2 target:ring-orange-500">
-                        <ItemGridImage item={item} className="h-9 w-14" />
+                        <ItemGridImage item={item} className="h-14 w-16" />
                         <span className="min-w-0 flex-1 font-semibold">{item.name}</span>
                         <span className="font-bold tabular-nums">×{number.format(count)}</span>
                       </li>
@@ -190,18 +190,18 @@ export function StationDetail({ station, level: selectedLevel, catalog, progress
                     return (
                       <li key={need.slug}>
                         <button type="button" onClick={() => onStationChange(need.slug, need.level)} className={cn("flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-left hover:bg-surface-elevated", focusRing)}>
-                          <StationIcon id={other.id} size={28} className={isMet ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
+                          <StationIcon id={other.id} size={40} className={isMet ? "text-orange-600 dark:text-orange-300" : "text-gray-400 dark:text-gray-500"} />
                           <span className="min-w-0 flex-1 font-semibold">{other.name} {t.level(need.level)}</span>
                           {isMet
-                            ? <span className={cn("inline-flex items-center gap-1 text-xs font-bold", doneText)}><Check size={14} strokeWidth={3} aria-hidden="true" />{t.met}</span>
-                            : <span className="inline-flex items-center gap-1 text-xs font-bold"><Circle size={12} aria-hidden="true" />{t.unmet}</span>}
+                            ? <span className={cn("inline-flex items-center gap-1 text-xs font-bold", doneText)}><Check size={18} strokeWidth={3} aria-hidden="true" />{t.met}</span>
+                            : <span className="inline-flex items-center gap-1 text-xs font-bold"><Circle size={14} aria-hidden="true" />{t.unmet}</span>}
                         </button>
                       </li>
                     );
                   })}
                   {level.traders.map((trader) => (
                     <li key={trader.id} className="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2">
-                      {trader.image && <Image src={trader.image} alt="" width={28} height={28} className="size-7 rounded object-cover" />}
+                      {trader.image && <Image src={trader.image} alt="" width={40} height={40} className="size-10 shrink-0 rounded object-cover" />}
                       <span className="min-w-0 flex-1 font-semibold">{t.traderLevel(trader.name, trader.level)}</span>
                       <span className={cn("text-xs", muted)}>{t.checkInGame}</span>
                     </li>

@@ -139,7 +139,7 @@ export function ItemList({ catalog, progress, priceMode, filters, onQueryChange,
       <div className={cn(card, "z-20 space-y-2 p-3 shadow-sm md:sticky md:top-[57px]")}>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-10 min-w-0 flex-1 basis-full items-center sm:basis-56 gap-2 rounded-lg border border-gray-300 px-3 focus-within:outline-2 focus-within:outline-accent dark:border-white/15">
-            <Search size={16} aria-hidden="true" className={cn("shrink-0", muted)} />
+            <Search size={18} aria-hidden="true" className={cn("shrink-0", muted)} />
             <input type="text" inputMode="search" autoComplete="off" maxLength={80} aria-label={t.searchItems} placeholder={t.searchItems} value={query} onChange={(event) => onQueryChange(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400" />
           </label>
           <SelectMenu size="sm" label={t.scope} value={scope} options={itemScopes.map((value) => ({ value, label: t.scopes[value] }))} onChange={(value) => onFilterChange({ scope: value as ShoppingScope })} className="h-10 flex-1 sm:w-48 sm:flex-none" />

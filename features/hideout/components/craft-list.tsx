@@ -95,7 +95,7 @@ export function CraftList({ catalog, progress, priceMode, hasDiscount, isDiscoun
         <div className="space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-10 min-w-0 flex-1 basis-full items-center sm:basis-60 gap-2 rounded-lg border border-gray-300 px-3 focus-within:outline-2 focus-within:outline-accent dark:border-white/15">
-            <Search size={16} aria-hidden="true" className={cn("shrink-0", muted)} />
+            <Search size={18} aria-hidden="true" className={cn("shrink-0", muted)} />
             <input type="text" inputMode="search" autoComplete="off" maxLength={80} aria-label={t.searchCrafts} placeholder={t.searchCrafts} value={query} onChange={(event) => onQueryChange(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400" />
           </label>
           <SelectMenu size="sm" label={t.allStations} value={stationSlug ?? ""} options={stationOptions} onChange={(value) => onFilterChange({ station: value || null })} className="h-10 flex-1 sm:w-44 sm:flex-none" />

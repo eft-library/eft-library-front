@@ -108,3 +108,5 @@ export interface HideoutDetailResponse {
   master: HideoutStationSummary;
   levels: HideoutLevelDetail[];
 }
+
+export type HideoutCatalogResponse = HideoutDetailResponse[];

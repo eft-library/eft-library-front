@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { getHideoutDetail } from "@/features/hideout/server-api";
+import { getHideoutCatalogData } from "@/features/hideout/server-api";
 import { HideoutRoute } from "@/features/hideout/route";
 import { createPageMetadata, fallbackMetadata } from "@/lib/seo/metadata";
 
@@ -11,8 +11,10 @@ export async function generateMetadata({
 }) {
   try {
     const { id } = await params;
-    const data = await getHideoutDetail(id);
-    const name = data.master.name_ko || data.master.name_en;
+    const catalog = await getHideoutCatalogData();
+    const station = catalog.find(({ master }) => master.normalized_name === id);
+    if (!station) return fallbackMetadata();
+    const name = station.master.name_ko || station.master.name_en;
 
     return createPageMetadata({
       title: `타르코프 은신처 ${name}`,

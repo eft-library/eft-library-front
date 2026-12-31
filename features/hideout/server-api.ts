@@ -3,11 +3,8 @@ import "server-only";
 import { cacheLife } from "next/cache";
 
 import { apiGet } from "@/lib/api/api-client";
-import { apiEndpoints, getHideoutDetailEndpoint } from "@/lib/config/api-endpoints";
-import type {
-  HideoutDetailResponse,
-  HideoutStationListResponse,
-} from "@/types/api/hideout";
+import { apiEndpoints } from "@/lib/config/api-endpoints";
+import type { HideoutCatalogResponse, HideoutDetailResponse } from "@/types/api/hideout";
 
 function normalizeCraftDurations(response: HideoutDetailResponse): HideoutDetailResponse {
   const durations = response.levels.flatMap((level) =>
@@ -31,23 +28,14 @@ function normalizeCraftDurations(response: HideoutDetailResponse): HideoutDetail
   };
 }
 
-export async function getHideoutStations() {
+export async function getHideoutCatalogData() {
   "use cache";
   cacheLife("days");
 
-  return apiGet<HideoutStationListResponse>(apiEndpoints.hideoutStation, {
-    revalidate: 60 * 60 * 24,
+  const catalog = await apiGet<HideoutCatalogResponse>(apiEndpoints.hideoutCatalog, {
+    cache: "no-store",
+    revalidate: 0,
   });
-}
-
-export async function getHideoutDetail(normalizedName: string) {
-  "use cache";
-  cacheLife("days");
-
-  const response = await apiGet<HideoutDetailResponse>(getHideoutDetailEndpoint(normalizedName), {
-    revalidate: 60 * 60 * 24,
-  });
-
-  return normalizeCraftDurations(response);
+  return catalog.map(normalizeCraftDurations);
 }
 
