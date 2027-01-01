@@ -1279,6 +1279,36 @@ html.live-map-document-dragging * {
     border-radius: 2px;
   }
 
+  /* 스토리 가이드: 목차 제목을 띠로 만들어 영역을 나눔. 번호는 위에 붙는 목차 줄(예: 2/11)과 같음 */
+  .story-guide-content {
+    counter-reset: story-section;
+  }
+
+  .story-guide-content h3[id] {
+    @apply relative mt-12 mb-4 rounded-lg border border-line bg-surface-elevated py-3 pr-3.5 pl-13 text-lg leading-snug wrap-anywhere;
+    counter-increment: story-section;
+  }
+
+  .story-guide-content h3[id]::before {
+    @apply absolute top-3.5 left-3.5 min-w-6.5 rounded bg-orange-700 px-1 pt-[3px] pb-[5px] text-center text-[13px] leading-none font-bold text-white tabular-nums;
+    content: counter(story-section);
+  }
+
+  .dark .story-guide-content h3[id] {
+    background-color: #2a2e36;
+  }
+
+  .dark .story-guide-content h3[id]::before {
+    background-color: #fb923c;
+    color: #1e2124;
+  }
+
+  /* 글의 맨 앞과 중간 광고 바로 뒤는 위 여백을 줄임 */
+  .story-guide-content > h3[id]:first-child,
+  .story-guide-content > div > h3[id]:first-child {
+    @apply mt-6;
+  }
+
   .story-guide-content :where([id]) {
     scroll-margin-top: 7.5rem;
   }
